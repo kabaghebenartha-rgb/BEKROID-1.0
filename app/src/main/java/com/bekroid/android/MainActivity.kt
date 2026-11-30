@@ -190,7 +190,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun makeWindow(title: String, width: Int = 340, height: Int = 440): LinearLayout {
+    private fun makeWindow(title: String, width: Int = 340, height: Int = 440, scrollContent: Boolean = true): LinearLayout {
         val win = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = shape(if (dark) Color.rgb(18, 32, 54) else Color.rgb(249, 252, 255), 18)
@@ -242,8 +242,12 @@ class MainActivity : AppCompatActivity() {
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(12), dp(14), dp(14))
         }
-        val scroll = ScrollView(this).apply { addView(content) }
-        win.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        if (scrollContent) {
+            val scroll = ScrollView(this).apply { addView(content) }
+            win.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        } else {
+            win.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
+        }
         val lp = FrameLayout.LayoutParams(dp(width), dp(height), Gravity.CENTER).apply { topMargin = dp(10) }
         windowLayer.addView(win, lp)
         win.bringToFront()
@@ -376,7 +380,7 @@ class MainActivity : AppCompatActivity() {
 
     // Bek Browser is rendered inside a Bekroid window; web pages stay inside the app.
     private fun showBrowserWindow(startUrl: String = "https://www.google.com") {
-        val c = makeWindow("Bek Browser", 390, 560)
+        val c = makeWindow("Bek Browser", 390, 560, false)
         val address = EditText(this).apply {
             singleLine = true
             textSize = 13f
