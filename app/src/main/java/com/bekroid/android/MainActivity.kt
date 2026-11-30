@@ -17,6 +17,12 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
+import android.webkit.WebChromeClient
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.webkit.DownloadListener
+import android.app.DownloadManager
+import android.webkit.URLUtil
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import java.text.DateFormat
@@ -171,13 +177,11 @@ class MainActivity : AppCompatActivity() {
     private fun launch(id: String) {
         when (id) {
             "files" -> chooseFile()
-            "browser", "google" -> openUrl("https://www.google.com")
-            "youtube" -> openAppOrWeb("com.google.android.youtube", "https://www.youtube.com",
-                "https://play.google.com/store/apps/details?id=com.google.android.youtube")
-            "chrome" -> openAppOrWeb("com.android.chrome", "https://www.google.com/chrome/",
-                "https://play.google.com/store/apps/details?id=com.android.chrome")
-            "store" -> openStore()
-            "downloads" -> openDownloads()
+            "browser", "google" -> showBrowserWindow("https://www.google.com")
+            "youtube" -> showBrowserWindow("https://www.youtube.com")
+            "chrome" -> showBrowserWindow("https://www.google.com/chrome/")
+            "store" -> showBrowserWindow("https://play.google.com/store")
+            "downloads" -> showDownloadsWindow()
             "apps" -> showAppsWindow()
             "notes" -> showNotesWindow()
             "calculator" -> showCalculatorWindow()
@@ -370,23 +374,111 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun openAppOrWeb(pkg: String, web: String, store: String) {
-        val app = packageManager.getLaunchIntentForPackage(pkg)
-        if (app != null) { try { startActivity(app) } catch (_: Exception) { openUrl(web) } }
-        else try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg"))) }
-        catch (_: Exception) { openUrl(store) }
+    // Bek Browser is rendered inside a Bekroid window; web pages stay inside the app.
+    private fun showBrowserWindow(startUrl: String = "https://www.google.com") {
+        val c = makeWindow("Bek Browser", 390, 560)
+        val address = EditText(this).apply {
+            singleLine = true
+            textSize = 13f
+            hint = "Search or enter website"
+            setText(startUrl)
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            setTextColor(textColor())
+            setHintTextColor(muted())
+            background = shape(surface(), 12)
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_GO
+        }
+        val web = WebView(this).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.loadsImagesAutomatically = true
+            settings.javaScriptCanOpenWindowsAutomatically = false
+            webViewClient = WebViewClient()
+            webChromeClient = WebChromeClient()
+            setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+                try {
+                    val request = DownloadManager.Request(Uri.parse(url))
+                        .setTitle(URLUtil.guessFileName(url, contentDisposition, mimeType))
+                        .setDescription("Downloading with Bekroid")
+                        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                        .setAllowedOverMetered(true)
+                        .setAllowedOverRoaming(false)
+                    val cookie = android.webkit.CookieManager.getInstance().getCookie(url)
+                    if (!cookie.isNullOrBlank()) request.addRequestHeader("Cookie", cookie)
+                    if (!userAgent.isNullOrBlank()) request.addRequestHeader("User-Agent", userAgent)
+                    (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
+                    Toast.makeText(this@MainActivity, "Download started", Toast.LENGTH_SHORT).show()
+                } catch (_: Exception) {
+                    Toast.makeText(this@MainActivity, "Could not start this download", Toast.LENGTH_SHORT).show()
+                }
+            })
+        }
+        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val go = TextView(this).apply {
+            text = "GO"; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            background = shape(blue, 10); setPadding(dp(13), dp(11), dp(13), dp(11))
+            setOnClickListener { web.loadUrl(normalizeAddress(address.text.toString())) }
+        }
+        controls.addView(address, LinearLayout.LayoutParams(0, dp(44), 1f))
+        controls.addView(go, LinearLayout.LayoutParams(-2, dp(44)).apply { leftMargin = dp(6) })
+        c.addView(controls)
+        val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun navButton(label: String, action: () -> Unit) {
+            val b = TextView(this).apply {
+                text = label; gravity = Gravity.CENTER; setTextColor(textColor())
+                background = shape(surface(), 9); setPadding(dp(12), dp(8), dp(12), dp(8))
+                setOnClickListener { action() }
+            }
+            nav.addView(b, LinearLayout.LayoutParams(0, dp(38), 1f).apply { setMargins(dp(2), dp(5), dp(2), dp(5)) })
+        }
+        navButton("‹") { if (web.canGoBack()) web.goBack() }
+        navButton("›") { if (web.canGoForward()) web.goForward() }
+        navButton("↻") { web.reload() }
+        navButton("Home") { web.loadUrl("https://www.google.com"); address.setText("https://www.google.com") }
+        c.addView(nav)
+        c.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
+        web.loadUrl(startUrl)
     }
-    private fun openStore() {
-        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://store"))) }
-        catch (_: Exception) { openUrl("https://play.google.com/store") }
+
+    private fun normalizeAddress(input: String): String {
+        val value = input.trim()
+        if (value.isEmpty()) return "https://www.google.com"
+        return if (value.contains(" ") || (!value.contains(".") && !value.startsWith("http"))) {
+            "https://www.google.com/search?q=" + Uri.encode(value)
+        } else if (value.startsWith("http://") || value.startsWith("https://")) value
+        else "https://$value"
     }
-    private fun openDownloads() {
-        try { startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS)) }
-        catch (_: Exception) { openUrl("https://www.google.com") }
+
+    private fun showDownloadsWindow() {
+        val c = makeWindow("Bek Downloads", 360, 450)
+        c.addView(text("Downloads managed by Bekroid", 19f, textColor(), true))
+        c.addView(text("Files downloaded in the built-in browser appear here when Android's Download Manager records them.", 12f, muted()))
+        val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+        val cursor = manager.query(DownloadManager.Query())
+        var count = 0
+        cursor?.use {
+            val titleCol = it.getColumnIndex(DownloadManager.COLUMN_TITLE)
+            val statusCol = it.getColumnIndex(DownloadManager.COLUMN_STATUS)
+            while (it.moveToNext()) {
+                count++
+                val title = if (titleCol >= 0) it.getString(titleCol) ?: "Download" else "Download"
+                val status = if (statusCol >= 0) it.getInt(statusCol) else -1
+                val state = when (status) {
+                    DownloadManager.STATUS_SUCCESSFUL -> "Completed"
+                    DownloadManager.STATUS_FAILED -> "Failed"
+                    DownloadManager.STATUS_RUNNING -> "Downloading"
+                    DownloadManager.STATUS_PAUSED -> "Paused"
+                    else -> "Pending"
+                }
+                c.addView(text("↓  $title  •  $state", 13f, textColor()))
+            }
+        }
+        if (count == 0) c.addView(text("No downloads yet.", 14f, muted()))
+        addAction(c, "Refresh downloads") { showDownloadsWindow() }
     }
+
     private fun openUrl(url: String) {
-        try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-        catch (_: Exception) { Toast.makeText(this, "No browser available", Toast.LENGTH_SHORT).show() }
+        showBrowserWindow(url)
     }
     private fun openAndroidSettings() {
         try { startActivity(Intent(Settings.ACTION_SETTINGS)) } catch (_: Exception) {}
