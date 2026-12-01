@@ -102,6 +102,33 @@ class MainActivity : AppCompatActivity() {
         intArrayOf(Color.rgb(5, 37, 91), Color.rgb(15, 102, 185), Color.rgb(38, 174, 207)))
         .apply { cornerRadius = dp(24).toFloat() }
 
+    private fun styledSpinner(options: List<String>, selected: Int): Spinner {
+        val adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, options) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                return (super.getView(position, convertView, parent) as TextView).apply {
+                    setTextColor(textColor())
+                    textSize = 16f
+                    setPadding(dp(10), dp(8), dp(10), dp(8))
+                    background = shape(surface(), 10)
+                }
+            }
+            override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
+                return (super.getDropDownView(position, convertView, parent) as TextView).apply {
+                    setTextColor(textColor())
+                    textSize = 16f
+                    setPadding(dp(14), dp(12), dp(14), dp(12))
+                    setBackgroundColor(surface())
+                }
+            }
+        }
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        return Spinner(this).apply {
+            this.adapter = adapter
+            setSelection(selected.coerceIn(0, options.lastIndex))
+            background = shape(surface(), 10)
+        }
+    }
+
     private fun text(value: String, size: Float = 14f, color: Int = textColor(), bold: Boolean = false) =
         TextView(this).apply {
             text = value; textSize = size; setTextColor(color)
@@ -233,7 +260,7 @@ class MainActivity : AppCompatActivity() {
             "browser", "google" -> showBrowserWindow("https://www.google.com")
             "youtube" -> showBrowserWindow("https://www.youtube.com")
             "chrome" -> showBrowserWindow("https://www.google.com/chrome/")
-            "store" -> showBrowserWindow("https://play.google.com/store")
+            "store" -> showStoreWindow()
             "downloads" -> showDownloadsWindow()
             "apps" -> showAppsWindow()
             "notes" -> showNotesWindow()
@@ -349,6 +376,39 @@ class MainActivity : AppCompatActivity() {
         parent.addView(b, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
     }
 
+    private fun showStoreWindow() {
+        val c = makeWindow("Bek Store • Official app catalogue", 370, 520)
+        c.addView(text("Discover Android apps", 21f, textColor(), true))
+        c.addView(text("Choose an app to view its official Google Play listing. Installation is handled by Google Play.", 12f, muted()))
+        val apps = listOf(
+            Triple("Google Chrome", "Fast web browser", "com.android.chrome"),
+            Triple("YouTube", "Videos and creator channels", "com.google.android.youtube"),
+            Triple("Google", "Google Search app", "com.google.android.googlequicksearchbox"),
+            Triple("VLC", "Open-source media player", "org.videolan.vlc")
+        )
+        apps.forEach { (name, description, packageName) ->
+            c.addView(text(name, 16f, textColor(), true))
+            c.addView(text(description, 11f, muted()))
+            addAction(c, "View $name on Google Play") { openPlayStoreListing(packageName) }
+        }
+        addAction(c, "Browse Google Play Store") {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://store")))
+            } catch (_: Exception) {
+                showBrowserWindow("https://play.google.com/store")
+            }
+        }
+        c.addView(text("Only install apps from sources you trust. Bekroid does not silently install APK files.", 11f, muted()))
+    }
+
+    private fun openPlayStoreListing(packageName: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + Uri.encode(packageName))))
+        } catch (_: Exception) {
+            showBrowserWindow("https://play.google.com/store/apps/details?id=" + Uri.encode(packageName))
+        }
+    }
+
     private fun showAppsWindow() {
         val c = makeWindow("Bekroid • App Library", 360, 500)
         c.addView(text("Your applications", 21f, textColor(), true))
@@ -440,19 +500,16 @@ class MainActivity : AppCompatActivity() {
         c.addView(name, LinearLayout.LayoutParams(-1, dp(46)).apply { bottomMargin = dp(10) })
 
         c.addView(text("Virtual CPUs", 12f, muted()))
-        val cpu = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("1 CPU (recommended)", "2 CPUs"))
-            setSelection(if (prefs.getInt("vm_cpu", 1) == 2) 1 else 0)
-        }
+        val cpu = styledSpinner(
+            listOf("1 CPU (recommended)", "2 CPUs"),
+            if (prefs.getInt("vm_cpu", 1) == 2) 1 else 0
+        )
         c.addView(cpu, LinearLayout.LayoutParams(-1, dp(44)))
 
         c.addView(text("Guest memory", 12f, muted()))
         val memoryOptions = listOf("256 MB", "512 MB", "1024 MB")
-        val memory = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, memoryOptions)
-            val saved = prefs.getInt("vm_ram", 512)
-            setSelection(memoryOptions.indexOf("${saved} MB").coerceAtLeast(0))
-        }
+        val savedRam = prefs.getInt("vm_ram", 512)
+        val memory = styledSpinner(memoryOptions, memoryOptions.indexOf("${savedRam} MB").coerceAtLeast(0))
         c.addView(memory, LinearLayout.LayoutParams(-1, dp(44)))
 
         val imageUri = prefs.getString("vm_image_uri", null)
@@ -559,12 +616,15 @@ class MainActivity : AppCompatActivity() {
             webChromeClient = WebChromeClient()
             setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
                 try {
+                    val guessedName = URLUtil.guessFileName(url, contentDisposition, mimeType)
+                    val safeName = guessedName.replace(Regex("[\\\\/:*?\\\"<>|]"), "_").take(120).ifBlank { "bekroid-download" }
                     val request = DownloadManager.Request(Uri.parse(url))
-                        .setTitle(URLUtil.guessFileName(url, contentDisposition, mimeType))
-                        .setDescription("Downloading with Bekroid")
+                        .setTitle(safeName)
+                        .setDescription("Downloading an available file with Bekroid")
                         .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                         .setAllowedOverMetered(true)
                         .setAllowedOverRoaming(false)
+                        .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, safeName)
                     val cookie = android.webkit.CookieManager.getInstance().getCookie(url)
                     if (!cookie.isNullOrBlank()) request.addRequestHeader("Cookie", cookie)
                     if (!userAgent.isNullOrBlank()) request.addRequestHeader("User-Agent", userAgent)
