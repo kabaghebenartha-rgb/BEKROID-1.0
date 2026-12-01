@@ -6,14 +6,18 @@ Updated: 2026-12-01
 
 Do not ship a fake "Start VM" action and do not copy a third-party emulator into the app without a source, build, license, ABI, and security review.
 
-The first candidate for a technical spike is [QubeVM](https://github.com/rhn-1k/QubeVM), a QEMU-based Android VM project. Its public project description states:
-- Android 11 or newer.
-- 64-bit ARM or x86_64 host.
-- 2 GB RAM minimum, with more needed for larger guests.
-- Software TCG emulation as the general fallback; KVM requires a compatible custom kernel/device node and is not available by default on stock Android.
+The first candidate for a technical spike is [QubeVM](https://github.com/rhn-1k/QubeVM), a QEMU-based Android VM project. Its checked-in developer guide and Gradle module configuration currently state:
+- Android 11+ / minSdk 30.
+- Android NDK r30 and JDK 17; the documented native build uses Meson/Ninja and a Linux build host.
+- ARM64 host support is documented; the guide says x86_64 host builds are not yet supported.
+- QEMU 11.1.3 and 7.2.22 native libraries are built as Android shared libraries.
+- 2 GB RAM minimum in the public README, with more needed for larger guests.
+- Software TCG is the default on stock Android; KVM requires a compatible custom kernel/device node and is not available by default.
 - GPL-3.0 licensing.
 
-These are candidate-project claims, not Bekroid compatibility guarantees. Before integration, verify the current source tree, release activity, ABI outputs, dependencies, security posture, license obligations, and whether the project can be built reproducibly in Bekroid CI.
+**Compatibility blocker:** Bekroid Android currently targets minSdk 23, while QubeVM's Android library and app modules declare minSdk 30. Raising Bekroid's minSdk to 30 would exclude Android 10 devices. Do not force-merge the library manifest or claim compatibility. First test whether a separately gated engine module can be integrated without raising the base app's minimum Android version; otherwise evaluate a different backend or an explicit Android 11+ edition.
+
+These are upstream project statements, not Bekroid compatibility guarantees. Before integration, verify the pinned source revision, ABI outputs, dependencies, security posture, GPL source/notice obligations, and reproducible CI build.
 
 ## Device compatibility policy
 
