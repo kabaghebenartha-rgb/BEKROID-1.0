@@ -867,6 +867,31 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             webChromeClient = WebChromeClient()
+            // A long-press on a downloadable link/image exposes an explicit contextual action.
+            setOnLongClickListener {
+                val hit = hitTestResult
+                val targetUrl = when (hit.type) {
+                    WebView.HitTestResult.SRC_ANCHOR_TYPE,
+                    WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE,
+                    WebView.HitTestResult.IMAGE_TYPE -> hit.extra
+                    else -> null
+                }
+                val parsed = try { targetUrl?.let { Uri.parse(it) } } catch (_: Exception) { null }
+                if (parsed != null && (parsed.scheme == "http" || parsed.scheme == "https") &&
+                    parsed.host?.isNotBlank() == true && parsed.userInfo.isNullOrBlank()) {
+                    androidx.appcompat.app.AlertDialog.Builder(this@MainActivity)
+                        .setTitle("Link or image")
+                        .setItems(arrayOf("Open link", "Download file")) { _, which ->
+                            if (which == 0) web.loadUrl(parsed.toString())
+                            else enqueueDirectDownload(parsed.toString())
+                        }
+                        .setNegativeButton("Cancel", null)
+                        .show()
+                    true
+                } else {
+                    false
+                }
+            }
             setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
                 try {
                     val guessedName = URLUtil.guessFileName(url, contentDisposition, mimeType)
