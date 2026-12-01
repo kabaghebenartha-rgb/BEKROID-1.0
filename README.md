@@ -22,9 +22,10 @@ A separate Linux-based operating system for compatible x86_64 computers and virt
 ### 3. Bek VM
 The virtual-machine environment intended to manage guest operating systems and boot Bekroid PC OS images from inside Bekroid Android where device capability permits.
 
-- Architecture and integration status: `vm/`
-- Android now includes a Bek VM profile screen for saving a machine name, CPU/RAM choices and a selected boot-image reference.
+- Architecture, engine evaluation and integration gates: `vm/` (see `vm/ENGINE_EVALUATION.md`).
+- Android includes a Bek VM profile screen for saving a machine name, CPU/RAM choices and a selected boot-image reference.
 - The Android VM engine is not yet bundled or operational; the profile screen does not boot an ISO.
+- The PC OS CI now configures a bootable x86_64 ISO using GRUB2 and runs a serial-console QEMU boot smoke test before publishing its preview artifact.
 
 ## Shared project
 
