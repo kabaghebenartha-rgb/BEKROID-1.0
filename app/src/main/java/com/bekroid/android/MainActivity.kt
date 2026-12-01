@@ -27,6 +27,7 @@ import android.webkit.DownloadListener
 import android.app.DownloadManager
 import android.webkit.URLUtil
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.documentfile.provider.DocumentFile
 import androidx.appcompat.app.AppCompatActivity
 import java.text.DateFormat
 import java.util.Date
@@ -44,6 +45,7 @@ class MainActivity : AppCompatActivity() {
     private var z = 10
     private var dark = true
     private var selectedFile: Uri? = null
+    private var fileTreeUri: Uri? = null
     private lateinit var taskbarStatus: TextView
     private val clockHandler = Handler(Looper.getMainLooper())
     private val clockUpdater = object : Runnable {
@@ -59,6 +61,19 @@ class MainActivity : AppCompatActivity() {
         if (result.resultCode == Activity.RESULT_OK) {
             selectedFile = result.data?.data
             selectedFile?.let { openFileDetails(it) }
+        }
+    }
+
+    private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            try {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            } catch (_: Exception) {
+                Toast.makeText(this, "Folder access could not be saved permanently", Toast.LENGTH_SHORT).show()
+            }
+            fileTreeUri = uri
+            prefs.edit().putString("files_tree_uri", uri.toString()).apply()
+            showFilesWindow()
         }
     }
 
@@ -317,7 +332,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun launch(id: String) {
         when (id) {
-            "files" -> chooseFile()
+            "files" -> showFilesWindow()
             "browser", "google" -> showBrowserWindow("https://www.google.com")
             "youtube" -> openOfficialAppOrStore(
                 "com.google.android.youtube",
@@ -631,13 +646,92 @@ class MainActivity : AppCompatActivity() {
         addAction(c, "Open Android storage settings") { openAndroidSettings() }
     }
 
+    private fun showFilesWindow() {
+        val c = makeWindow("Bek Files", 380, 540)
+        val saved = prefs.getString("files_tree_uri", null)
+        if (fileTreeUri == null && !saved.isNullOrBlank()) {
+            fileTreeUri = Uri.parse(saved)
+        }
+        val treeUri = fileTreeUri
+        if (treeUri == null) {
+            c.addView(text("Bek Files", 22f, textColor(), true))
+            c.addView(text("Choose a folder that Bekroid can manage. Android will ask you to grant access.", 13f, muted()))
+            addAction(c, "Choose folder") { folderPicker.launch(null) }
+            addAction(c, "Open one file") { chooseFile() }
+            return
+        }
+        val rootDoc = DocumentFile.fromTreeUri(this, treeUri)
+        if (rootDoc == null || !rootDoc.canRead()) {
+            c.addView(text("Folder access is unavailable. Choose the folder again.", 13f, muted()))
+            addAction(c, "Choose folder again") { folderPicker.launch(null) }
+            return
+        }
+        val stack = mutableListOf<DocumentFile>()
+        fun showFolder(folder: DocumentFile) {
+            c.removeAllViews()
+            c.addView(text("Bek Files", 22f, textColor(), true))
+            c.addView(text(folder.name ?: "Files", 12f, muted()))
+            val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            val change = TextView(this).apply {
+                text = "Change folder"; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                background = shape(blue, 10); setPadding(dp(10), dp(9), dp(10), dp(9))
+                setOnClickListener { folderPicker.launch(null) }
+            }
+            controls.addView(change)
+            if (stack.isNotEmpty()) {
+                val up = TextView(this).apply {
+                    text = "  ↑ Up"; setTextColor(textColor()); gravity = Gravity.CENTER
+                    background = shape(surface(), 10); setPadding(dp(12), dp(9), dp(12), dp(9))
+                    setOnClickListener { stack.removeAt(stack.lastIndex); showFolder(stack.lastOrNull() ?: rootDoc) }
+                }
+                controls.addView(up)
+            }
+            c.addView(controls)
+            val entries = try { folder.listFiles().sortedWith(compareBy<DocumentFile> { if (it.isDirectory) 0 else 1 }.thenBy { it.name?.lowercase(Locale.getDefault()) ?: "" }) }
+                catch (_: Exception) { emptyList() }
+            if (entries.isEmpty()) c.addView(text("This folder is empty, or Android could not read its contents.", 13f, muted()))
+            entries.forEach { item ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = shape(surface(), 10)
+                    setPadding(dp(10), dp(8), dp(10), dp(8))
+                }
+                row.addView(text((if (item.isDirectory) "📁  " else "📄  ") + (item.name ?: "Unnamed item"), 13f, textColor(), true))
+                val detail = if (item.isDirectory) "Folder" else formatBytes(item.length())
+                row.addView(text(detail, 10f, muted()))
+                row.setOnClickListener {
+                    if (item.isDirectory) {
+                        stack.add(folder)
+                        showFolder(item)
+                    } else {
+                        openDocument(item.uri, item.type)
+                    }
+                }
+                c.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
+            }
+        }
+        showFolder(rootDoc)
+    }
+
+    private fun openDocument(uri: Uri, mimeType: String?) {
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, mimeType ?: contentResolver.getType(uri) ?: "*/*")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            Toast.makeText(this, "No installed app can open this file", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun chooseFile() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "*/*" }
         picker.launch(intent)
     }
 
     private fun openFileDetails(uri: Uri) {
-        val c = makeWindow("Bek Files", 350, 300)
+        val c = makeWindow("Bek Files • Selected file", 350, 300)
         var name = uri.lastPathSegment ?: "Selected file"
         contentResolver.query(uri, null, null, null, null)?.use { cursor ->
             val col = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
@@ -688,8 +782,14 @@ class MainActivity : AppCompatActivity() {
                 try {
                     val guessedName = URLUtil.guessFileName(url, contentDisposition, mimeType)
                     val safeName = guessedName.replace(Regex("[\\\\/:*?\\\"<>|]"), "_").take(120).ifBlank { "bekroid-download" }
-                    val request = DownloadManager.Request(Uri.parse(url))
+                    val downloadUri = Uri.parse(url)
+                    if (downloadUri.scheme != "http" && downloadUri.scheme != "https") {
+                        Toast.makeText(this@MainActivity, "Only regular HTTP/HTTPS file links can be downloaded here", Toast.LENGTH_LONG).show()
+                        return@DownloadListener
+                    }
+                    val request = DownloadManager.Request(downloadUri)
                         .setTitle(safeName)
+                        .setMimeType(mimeType)
                         .setDescription("Downloading an available file with Bekroid")
                         .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                         .setAllowedOverMetered(true)
@@ -751,7 +851,7 @@ class MainActivity : AppCompatActivity() {
     private fun showDownloadsWindow() {
         val c = makeWindow("Bek Downloads", 370, 500)
         c.addView(text("Downloads managed by Bekroid", 19f, textColor(), true))
-        c.addView(text("These are real Android Download Manager records. Completed files can be opened or removed.", 12f, muted()))
+        c.addView(text("Shows Android Download Manager items. Remove deletes the download record and may also remove its downloaded file.", 12f, muted()))
         val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
         fun refreshWindow() {
             val window = c.parent?.parent as? View
