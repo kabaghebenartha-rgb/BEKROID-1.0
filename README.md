@@ -5,7 +5,7 @@ Bekroid is one project with three connected environments. They share a visual id
 ## The three environments
 
 ### 1. Bekroid Android
-A desktop-style Android application (APK) that runs on top of Android. It provides a Bekroid desktop, taskbar, Start menu, internal app windows, a WebView browser, notes, calculator, downloads list, settings, and a Storage Access Framework folder browser.
+A desktop-style Android application (APK) that runs on top of Android. It provides a Bekroid desktop, taskbar, Start menu, internal app windows, a WebView browser, notes, calculator, downloads list, settings, and a Storage Access Framework folder browser with create-folder and long-press rename/delete actions.
 
 - Source: `app/`
 - Build: GitHub Actions workflow **Build Bekroid Android APK**
@@ -23,9 +23,18 @@ A separate Linux-based operating system for compatible x86_64 computers and virt
 The virtual-machine environment intended to manage guest operating systems and boot Bekroid PC OS images from inside Bekroid Android where device capability permits.
 
 - Architecture, engine evaluation and integration gates: `vm/` (see `vm/ENGINE_EVALUATION.md`).
-- Android includes a Bek VM profile screen for saving a machine name, CPU/RAM choices and a selected boot-image reference.
-- The Android VM engine is not bundled or operational; the profile screen does not boot an ISO.
+- Android includes a Bek VM profile screen for saving a machine name, CPU/RAM choices and a selected boot-image reference, plus host Android-version, 64-bit ABI and RAM checks.
+- The Android VM engine is not bundled or operational; the profile screen does not boot an ISO. Host readiness checks are informational and do not mean the device is supported.
 - The PC OS CI now configures a bootable x86_64 ISO using GRUB2 and runs a serial-console QEMU boot smoke test before publishing its preview artifact.
+
+## Four main development goals
+
+1. **Downloads and app access:** reliable direct-file downloads, a clear downloads manager, and official app-store handoff without silent installs or bypassing platform restrictions.
+2. **Bekroid PC OS:** a branded, bootable x86_64 Linux preview, then a lightweight graphical desktop and core system apps.
+3. **PC-style design integration:** a consistent desktop, windows, taskbar, app library, files, settings, and visual identity across Bekroid environments.
+4. **Bek VM inside Bekroid Android:** a real isolated virtual-machine engine, virtual disks, display/input, networking and a tested boot path for Bekroid PC OS. The current VM screen is only a profile manager.
+
+These goals are being built in stages. Build success is not the same as successful device testing or a working VM.
 
 ## Shared project
 
