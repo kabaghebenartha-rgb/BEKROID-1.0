@@ -43,3 +43,13 @@ On devices without KVM, x86_64 guests will use software emulation if the chosen 
 ## Current implementation status
 
 The Android app has a VM profile manager only: it saves profile settings and a selected document URI. It does not include QEMU, create virtual disks, run a guest process, or boot an ISO.
+
+## Confirmed first test device: Pad Q17 Air
+
+User-provided device screenshots confirm this test profile:
+- Android 14.
+- 8 GB RAM and 128 GB storage.
+- MediaTek MTK6750V, 8 × ARM Cortex-A53 up to 1.508 GHz.
+- 64-bit ARMv8-A; supported 64-bit ABI is arm64-v8a (also reports 32-bit ARM ABIs).
+
+This satisfies the Android 11+ and ARM64 baseline stated by the QubeVM candidate, so the Android-version/ABI mismatch is not a blocker for this particular tablet. It does not establish that QubeVM will build, run, or boot a guest on this device. The Cortex-A53 CPU is modest; software-emulated x86_64 guests may be slow. The screenshots do not establish KVM availability, so acceleration must be detected at runtime rather than assumed. Keep the base app's broader Android compatibility policy unchanged.
