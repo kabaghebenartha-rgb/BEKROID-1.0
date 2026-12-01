@@ -9,6 +9,8 @@
     <application
         android:allowBackup="true"
         android:label="Bekroid"
+        android:icon="@drawable/bekroid_launcher"
+        android:roundIcon="@drawable/bekroid_launcher"
         android:theme="@style/AppTheme"
         android:supportsRtl="true">
         <activity
