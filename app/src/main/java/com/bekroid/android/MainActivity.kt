@@ -1091,8 +1091,8 @@ class MainActivity : AppCompatActivity() {
             val detectedMime = mimeType?.takeIf { it.isNotBlank() } ?: URLConnection.guessContentTypeFromName(fileName)
             if (!detectedMime.isNullOrBlank()) request.setMimeType(detectedMime)
             headers.forEach { (name, value) ->
-                if (name.isNotBlank() && value.isNotBlank() && name.none { it == '\\r' || it == '\\n' } &&
-                    value.none { it == '\\r' || it == '\\n' }) {
+                if (name.isNotBlank() && value.isNotBlank() && name.none { it == '\r' || it == '\n' } &&
+                    value.none { it == '\r' || it == '\n' }) {
                     request.addRequestHeader(name, value)
                 }
             }
