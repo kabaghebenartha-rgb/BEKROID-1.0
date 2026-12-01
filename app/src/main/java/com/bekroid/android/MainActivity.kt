@@ -319,8 +319,16 @@ class MainActivity : AppCompatActivity() {
         when (id) {
             "files" -> chooseFile()
             "browser", "google" -> showBrowserWindow("https://www.google.com")
-            "youtube" -> showBrowserWindow("https://www.youtube.com")
-            "chrome" -> showBrowserWindow("https://www.google.com/chrome/")
+            "youtube" -> openOfficialAppOrStore(
+                "com.google.android.youtube",
+                "https://play.google.com/store/apps/details?id=com.google.android.youtube",
+                "https://www.youtube.com"
+            )
+            "chrome" -> openOfficialAppOrStore(
+                "com.android.chrome",
+                "https://play.google.com/store/apps/details?id=com.android.chrome",
+                "https://www.google.com/chrome/"
+            )
             "store" -> showStoreWindow()
             "downloads" -> showDownloadsWindow()
             "apps" -> showAppsWindow()
@@ -525,8 +533,9 @@ class MainActivity : AppCompatActivity() {
         val sw = Switch(this).apply {
             text = "Dark mode"; setTextColor(textColor()); isChecked = dark
             setOnCheckedChangeListener { _, checked ->
-                dark = checked; prefs.edit().putBoolean("dark", checked).apply()
-                Toast.makeText(this@MainActivity, "Theme saved. Reopen a window to refresh.", Toast.LENGTH_SHORT).show()
+                dark = checked
+                prefs.edit().putBoolean("dark", checked).apply()
+                recreate()
             }
         }
         c.addView(sw)
@@ -819,6 +828,23 @@ class MainActivity : AppCompatActivity() {
         }
         if (count == 0) c.addView(text("No downloads yet. Start a download in Bek Browser and return here.", 14f, muted()))
         addAction(c, "Refresh downloads") { showDownloadsWindow() }
+    }
+
+    private fun openOfficialAppOrStore(packageName: String, storeUrl: String, webFallback: String) {
+        val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+        if (launchIntent != null) {
+            try {
+                startActivity(launchIntent)
+                return
+            } catch (_: Exception) {
+                // Fall through to the official store listing.
+            }
+        }
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + Uri.encode(packageName))))
+        } catch (_: Exception) {
+            showBrowserWindow(if (storeUrl.isNotBlank()) storeUrl else webFallback)
+        }
     }
 
     private fun openUrl(url: String) {
