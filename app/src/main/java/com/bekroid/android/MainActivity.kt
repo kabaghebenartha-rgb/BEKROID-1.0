@@ -740,17 +740,23 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showDownloadsWindow() {
-        val c = makeWindow("Bek Downloads", 360, 450)
+        val c = makeWindow("Bek Downloads", 370, 500)
         c.addView(text("Downloads managed by Bekroid", 19f, textColor(), true))
-        c.addView(text("Files downloaded in the built-in browser appear here when Android's Download Manager records them.", 12f, muted()))
+        c.addView(text("These are real Android Download Manager records. Completed files can be opened or removed.", 12f, muted()))
         val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
-        val cursor = manager.query(DownloadManager.Query())
+        val cursor = manager.query(DownloadManager.Query().setFilterByStatus(
+            DownloadManager.STATUS_PENDING or DownloadManager.STATUS_RUNNING or
+                DownloadManager.STATUS_PAUSED or DownloadManager.STATUS_SUCCESSFUL or
+                DownloadManager.STATUS_FAILED
+        ))
         var count = 0
         cursor?.use {
+            val idCol = it.getColumnIndex(DownloadManager.COLUMN_ID)
             val titleCol = it.getColumnIndex(DownloadManager.COLUMN_TITLE)
             val statusCol = it.getColumnIndex(DownloadManager.COLUMN_STATUS)
             while (it.moveToNext()) {
                 count++
+                val id = if (idCol >= 0) it.getLong(idCol) else -1L
                 val title = if (titleCol >= 0) it.getString(titleCol) ?: "Download" else "Download"
                 val status = if (statusCol >= 0) it.getInt(statusCol) else -1
                 val state = when (status) {
@@ -758,12 +764,60 @@ class MainActivity : AppCompatActivity() {
                     DownloadManager.STATUS_FAILED -> "Failed"
                     DownloadManager.STATUS_RUNNING -> "Downloading"
                     DownloadManager.STATUS_PAUSED -> "Paused"
-                    else -> "Pending"
+                    DownloadManager.STATUS_PENDING -> "Waiting"
+                    else -> "Unknown status"
                 }
-                c.addView(text("↓  $title  •  $state", 13f, textColor()))
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(9), dp(7), dp(9), dp(7))
+                    background = shape(surface(), 12)
+                }
+                row.addView(text(title, 13f, textColor(), true))
+                row.addView(text(state, 11f, muted()))
+                val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                if (status == DownloadManager.STATUS_SUCCESSFUL && id >= 0L) {
+                    val open = TextView(this).apply {
+                        text = "Open"; gravity = Gravity.CENTER; textSize = 12f
+                        setTextColor(Color.WHITE); background = shape(blue, 9)
+                        setPadding(dp(15), dp(8), dp(15), dp(8))
+                        setOnClickListener {
+                            try {
+                                val uri = manager.getUriForDownloadedFile(id)
+                                if (uri == null) {
+                                    Toast.makeText(this@MainActivity, "Downloaded file is unavailable", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    val mime = contentResolver.getType(uri) ?: "*/*"
+                                    val intent = Intent(Intent.ACTION_VIEW).apply {
+                                        setDataAndType(uri, mime)
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    startActivity(intent)
+                                }
+                            } catch (_: Exception) {
+                                Toast.makeText(this@MainActivity, "No app can open this file", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                    actions.addView(open)
+                }
+                if (id >= 0L) {
+                    val remove = TextView(this).apply {
+                        text = "Remove"; gravity = Gravity.CENTER; textSize = 12f
+                        setTextColor(textColor()); background = shape(Color.rgb(75, 85, 105), 9)
+                        setPadding(dp(12), dp(8), dp(12), dp(8))
+                        setOnClickListener {
+                            manager.remove(id)
+                            Toast.makeText(this@MainActivity, "Download record removed", Toast.LENGTH_SHORT).show()
+                            showDownloadsWindow()
+                        }
+                    }
+                    actions.addView(remove, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(8) })
+                }
+                row.addView(actions)
+                c.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
             }
         }
-        if (count == 0) c.addView(text("No downloads yet.", 14f, muted()))
+        if (count == 0) c.addView(text("No downloads yet. Start a download in Bek Browser and return here.", 14f, muted()))
         addAction(c, "Refresh downloads") { showDownloadsWindow() }
     }
 
