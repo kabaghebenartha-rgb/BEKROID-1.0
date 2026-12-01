@@ -753,6 +753,11 @@ class MainActivity : AppCompatActivity() {
         c.addView(text("Downloads managed by Bekroid", 19f, textColor(), true))
         c.addView(text("These are real Android Download Manager records. Completed files can be opened or removed.", 12f, muted()))
         val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+        fun refreshWindow() {
+            val window = c.parent?.parent as? View
+            if (window != null) windowLayer.removeView(window)
+            showDownloadsWindow()
+        }
         val cursor = manager.query(DownloadManager.Query().setFilterByStatus(
             DownloadManager.STATUS_PENDING or DownloadManager.STATUS_RUNNING or
                 DownloadManager.STATUS_PAUSED or DownloadManager.STATUS_SUCCESSFUL or
@@ -816,8 +821,8 @@ class MainActivity : AppCompatActivity() {
                         setPadding(dp(12), dp(8), dp(12), dp(8))
                         setOnClickListener {
                             manager.remove(id)
-                            Toast.makeText(this@MainActivity, "Download record removed", Toast.LENGTH_SHORT).show()
-                            showDownloadsWindow()
+                            Toast.makeText(this@MainActivity, "Download removed", Toast.LENGTH_SHORT).show()
+                            refreshWindow()
                         }
                     }
                     actions.addView(remove, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(8) })
@@ -827,7 +832,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         if (count == 0) c.addView(text("No downloads yet. Start a download in Bek Browser and return here.", 14f, muted()))
-        addAction(c, "Refresh downloads") { showDownloadsWindow() }
+        addAction(c, "Refresh downloads") { refreshWindow() }
     }
 
     private fun openOfficialAppOrStore(packageName: String, storeUrl: String, webFallback: String) {
