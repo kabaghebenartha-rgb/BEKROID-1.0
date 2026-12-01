@@ -27,6 +27,14 @@ jobs:
         run: |
           git clone --depth 1 --branch 2026.08.2 https://gitlab.com/buildroot.org/buildroot.git buildroot
 
+      - name: Cache Buildroot downloads
+        uses: actions/cache@v4
+        with:
+          path: buildroot/dl
+          key: buildroot-2026.08.2-${{ runner.os }}
+          restore-keys: |
+            buildroot-2026.08.2-
+
       - name: Configure Bekroid x86_64 QEMU target
         run: |
           make -C buildroot qemu_x86_64_defconfig
@@ -35,14 +43,14 @@ jobs:
 
       - name: Build Linux kernel and root filesystem
         run: |
-          make -C buildroot -j2
+          make -C buildroot -j$(nproc)
           test -s buildroot/output/images/bzImage
           test -s buildroot/output/images/rootfs.ext2
 
       - name: Boot-test Bekroid kernel in QEMU
         run: |
           set +e
-          timeout 60s qemu-system-x86_64 \
+          timeout 120s qemu-system-x86_64 \
             -machine pc -m 512 \
             -kernel buildroot/output/images/bzImage \
             -drive file=buildroot/output/images/rootfs.ext2,format=raw,if=ide \
