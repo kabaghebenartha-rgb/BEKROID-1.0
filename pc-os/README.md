@@ -36,7 +36,7 @@ Build a small, bootable x86_64 image that starts in a virtual machine. The first
 
 ## Current status
 
-This document establishes the PC OS track. It is **not** a bootable OS image. No image should be considered ready until a cloud build succeeds and its output has been boot-tested in a virtual machine.
+The CI workflow is configured to build an x86_64 Buildroot ISO and run a QEMU serial-console boot smoke test. A downloadable preview is only considered ready after the workflow succeeds and its artifact is inspected. This is a minimal Linux boot milestone, not yet the graphical Bekroid desktop or a daily-use PC operating system.
 
 ## Download expectations
 
