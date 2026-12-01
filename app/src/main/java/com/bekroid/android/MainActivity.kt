@@ -882,7 +882,7 @@ class MainActivity : AppCompatActivity() {
                     androidx.appcompat.app.AlertDialog.Builder(this@MainActivity)
                         .setTitle("Link or image")
                         .setItems(arrayOf("Open link", "Download file")) { _, which ->
-                            if (which == 0) web.loadUrl(parsed.toString())
+                            if (which == 0) loadUrl(parsed.toString())
                             else enqueueDirectDownload(parsed.toString())
                         }
                         .setNegativeButton("Cancel", null)
