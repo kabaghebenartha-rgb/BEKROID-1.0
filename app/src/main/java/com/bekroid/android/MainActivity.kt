@@ -169,13 +169,18 @@ class MainActivity : AppCompatActivity() {
         desktop.addView(heading)
         desktop.addView(text(DateFormat.getDateInstance(DateFormat.FULL).format(Date()), 12f, Color.WHITE))
         desktop.addView(text("Your workspace", 12f, Color.rgb(220, 237, 255)))
-        val shortcuts = listOf(
+        val shortcutCatalog = listOf(
             Triple("📁", "Bek Files", "files"), Triple("🌐", "Bek Browser", "browser"),
             Triple("📝", "Bek Notes", "notes"), Triple("▦", "App Library", "apps"),
             Triple("▶", "YouTube", "youtube"), Triple("⚙", "Settings", "settings"),
             Triple("⌕", "Google", "google"), Triple("↓", "Downloads", "downloads"),
             Triple("▣", "Bek Store", "store"), Triple("▥", "Bek VM", "vm")
         )
+        val savedOrder = prefs.getString("desktop_order", "").orEmpty().split("|").filter { it.isNotBlank() }
+        val shortcuts = shortcutCatalog.sortedBy { item ->
+            val savedIndex = savedOrder.indexOf(item.third)
+            if (savedIndex < 0) Int.MAX_VALUE else savedIndex
+        }
         val iconGrid = GridLayout(this).apply {
             columnCount = 3
             setPadding(dp(2), dp(10), dp(2), dp(4))
@@ -187,6 +192,7 @@ class MainActivity : AppCompatActivity() {
                 setPadding(dp(5), dp(8), dp(5), dp(8))
                 isClickable = true
                 isFocusable = true
+                tag = action
                 background = shape(Color.argb(30, 255, 255, 255), 16)
                 addView(text(icon, 27f, Color.WHITE), LinearLayout.LayoutParams(-2, dp(38)))
                 addView(text(name, 10.5f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
@@ -226,6 +232,8 @@ class MainActivity : AppCompatActivity() {
                             val params = source.layoutParams
                             iconGrid.removeView(source)
                             iconGrid.addView(source, targetIndex.coerceIn(0, iconGrid.childCount), params)
+                            val newOrder = (0 until iconGrid.childCount).mapNotNull { iconGrid.getChildAt(it).tag as? String }
+                            prefs.edit().putString("desktop_order", newOrder.joinToString("|")).apply()
                         }
                     }
                     true
