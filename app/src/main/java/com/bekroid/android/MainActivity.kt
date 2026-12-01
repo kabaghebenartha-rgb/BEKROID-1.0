@@ -918,6 +918,20 @@ class MainActivity : AppCompatActivity() {
         val c = makeWindow("Bek Downloads", 370, 500)
         c.addView(text("Downloads managed by Bekroid", 19f, textColor(), true))
         c.addView(text("Shows Android Download Manager items. Remove deletes the download record and may also remove its downloaded file.", 12f, muted()))
+        val directUrl = EditText(this).apply {
+            setSingleLine(true)
+            hint = "Paste a direct HTTP/HTTPS file link"
+            textSize = 13f
+            setTextColor(textColor())
+            setHintTextColor(muted())
+            background = shape(surface(), 10)
+            setPadding(dp(10), dp(9), dp(10), dp(9))
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
+        }
+        c.addView(directUrl, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(8); bottomMargin = dp(5) })
+        addAction(c, "Download direct link") {
+            enqueueDirectDownload(directUrl.text.toString())
+        }
         val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
         fun refreshWindow() {
             val window = c.parent?.parent as? View
@@ -999,6 +1013,32 @@ class MainActivity : AppCompatActivity() {
         }
         if (count == 0) c.addView(text("No downloads yet. Start a download in Bek Browser and return here.", 14f, muted()))
         addAction(c, "Refresh downloads") { refreshWindow() }
+    }
+
+    private fun enqueueDirectDownload(rawUrl: String) {
+        val url = rawUrl.trim()
+        val uri = try { Uri.parse(url) } catch (_: Exception) { null }
+        if (uri == null || (uri.scheme != "http" && uri.scheme != "https") ||
+            uri.host.isNullOrBlank() || !uri.userInfo.isNullOrBlank()) {
+            Toast.makeText(this, "Enter a valid direct HTTP/HTTPS file link", Toast.LENGTH_LONG).show()
+            return
+        }
+        try {
+            val fileName = URLUtil.guessFileName(url, null, null)
+                .replace(Regex("[\\\\/:*?\\\"<>|]"), "_")
+                .take(120).ifBlank { "bekroid-download" }
+            val request = DownloadManager.Request(uri)
+                .setTitle(fileName)
+                .setDescription("Direct file download requested in Bekroid")
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setAllowedOverMetered(true)
+                .setAllowedOverRoaming(false)
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+            (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
+            Toast.makeText(this, "Download queued. Check Bek Downloads.", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Android could not start this download", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun openOfficialAppOrStore(packageName: String, storeUrl: String, webFallback: String) {
