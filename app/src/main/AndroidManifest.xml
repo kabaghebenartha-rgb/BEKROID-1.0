@@ -5,6 +5,9 @@
     <queries>
         <package android:name="com.android.chrome" />
         <package android:name="com.google.android.youtube" />
+        <package android:name="com.google.android.googlequicksearchbox" />
+        <package android:name="com.android.vending" />
+        <package android:name="org.videolan.vlc" />
     </queries>
     <application
         android:allowBackup="true"
