@@ -2,7 +2,7 @@ name: Build Bekroid Android APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "bekroid/**" ]
   workflow_dispatch:
 
 permissions:
