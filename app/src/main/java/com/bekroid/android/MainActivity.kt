@@ -678,6 +678,33 @@ class MainActivity : AppCompatActivity() {
                 setOnClickListener { folderPicker.launch(null) }
             }
             controls.addView(change)
+            val newFolder = TextView(this).apply {
+                text = "＋ Folder"; setTextColor(textColor()); gravity = Gravity.CENTER
+                background = shape(surface(), 10); setPadding(dp(10), dp(9), dp(10), dp(9))
+                isEnabled = folder.canWrite()
+                alpha = if (isEnabled) 1f else 0.5f
+                setOnClickListener {
+                    val input = EditText(this@MainActivity).apply {
+                        hint = "Folder name"
+                        setSingleLine(true)
+                    }
+                    androidx.appcompat.app.AlertDialog.Builder(this@MainActivity)
+                        .setTitle("Create folder")
+                        .setView(input)
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("Create") { _, _ ->
+                            val folderName = input.text.toString().trim()
+                            if (folderName.isBlank() || folderName.contains("/") || folderName == "." || folderName == "..") {
+                                Toast.makeText(this@MainActivity, "Enter a valid folder name", Toast.LENGTH_SHORT).show()
+                            } else if (folder.createDirectory(folderName) != null) {
+                                showFolder(folder)
+                            } else {
+                                Toast.makeText(this@MainActivity, "Could not create folder here", Toast.LENGTH_SHORT).show()
+                            }
+                        }.show()
+                }
+            }
+            controls.addView(newFolder, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(6) })
             if (stack.isNotEmpty()) {
                 val up = TextView(this).apply {
                     text = "  ↑ Up"; setTextColor(textColor()); gravity = Gravity.CENTER
@@ -706,6 +733,45 @@ class MainActivity : AppCompatActivity() {
                     } else {
                         openDocument(item.uri, item.type)
                     }
+                }
+                row.setOnLongClickListener {
+                    val actions = if (folder.canWrite() && item.canWrite()) arrayOf("Rename", "Delete") else arrayOf("Open")
+                    androidx.appcompat.app.AlertDialog.Builder(this@MainActivity)
+                        .setTitle(item.name ?: "File")
+                        .setItems(actions) { _, which ->
+                            when (actions[which]) {
+                                "Rename" -> {
+                                    val input = EditText(this@MainActivity).apply {
+                                        setSingleLine(true)
+                                        setText(item.name ?: "")
+                                        selectAll()
+                                    }
+                                    androidx.appcompat.app.AlertDialog.Builder(this@MainActivity)
+                                        .setTitle("Rename item")
+                                        .setView(input)
+                                        .setNegativeButton("Cancel", null)
+                                        .setPositiveButton("Save") { _, _ ->
+                                            val newName = input.text.toString().trim()
+                                            if (newName.isBlank() || newName.contains("/") || newName == "." || newName == "..") {
+                                                Toast.makeText(this@MainActivity, "Enter a valid name", Toast.LENGTH_SHORT).show()
+                                            } else if (item.renameTo(newName)) {
+                                                showFolder(folder)
+                                            } else {
+                                                Toast.makeText(this@MainActivity, "This storage provider could not rename the item", Toast.LENGTH_SHORT).show()
+                                            }
+                                        }.show()
+                                }
+                                "Delete" -> androidx.appcompat.app.AlertDialog.Builder(this@MainActivity)
+                                    .setTitle("Delete item?")
+                                    .setMessage("Delete ${item.name ?: "this item"}? This cannot be undone.")
+                                    .setNegativeButton("Cancel", null)
+                                    .setPositiveButton("Delete") { _, _ ->
+                                        if (item.delete()) showFolder(folder)
+                                        else Toast.makeText(this@MainActivity, "Could not delete this item. The provider may restrict it or the folder may not be empty.", Toast.LENGTH_LONG).show()
+                                    }.show()
+                            }
+                        }.show()
+                    true
                 }
                 c.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
             }
