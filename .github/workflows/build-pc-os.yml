@@ -41,7 +41,7 @@ jobs:
           echo "BR2_ROOTFS_OVERLAY=\"$GITHUB_WORKSPACE/pc-os/overlay\"" >> buildroot/.config
           echo "BR2_TARGET_GRUB2=y" >> buildroot/.config
           echo "BR2_TARGET_GRUB2_I386_PC=y" >> buildroot/.config
-          echo "BR2_TARGET_GRUB2_BUILTIN_MODULES_PC=\"boot linux iso9660 ext2 fat squash4 part_msdos part_gpt normal biosdisk\"" >> buildroot/.config
+          echo "BR2_TARGET_GRUB2_BUILTIN_MODULES_PC=\"boot linux iso9660 ext2 fat squash4 part_msdos part_gpt normal biosdisk serial terminal\"" >> buildroot/.config
           echo "BR2_TARGET_ROOTFS_ISO9660=y" >> buildroot/.config
           echo "BR2_TARGET_ROOTFS_ISO9660_GRUB2=y" >> buildroot/.config
           echo "BR2_TARGET_ROOTFS_ISO9660_BOOT_MENU=\"$GITHUB_WORKSPACE/pc-os/grub.cfg\"" >> buildroot/.config
