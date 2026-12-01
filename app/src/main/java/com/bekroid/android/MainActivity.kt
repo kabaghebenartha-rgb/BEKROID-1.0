@@ -32,6 +32,7 @@ import androidx.appcompat.app.AppCompatActivity
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+import java.net.URLConnection
 import kotlin.math.max
 
 class MainActivity : AppCompatActivity() {
@@ -921,6 +922,7 @@ class MainActivity : AppCompatActivity() {
         navButton("›") { if (web.canGoForward()) web.goForward() }
         navButton("↻") { web.reload() }
         navButton("Home") { web.loadUrl("https://www.google.com"); address.setText("https://www.google.com") }
+        navButton("Downloads") { showDownloadsWindow() }
         c.addView(nav)
         c.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
         web.loadUrl(startUrl)
@@ -1081,12 +1083,13 @@ class MainActivity : AppCompatActivity() {
                 .take(120).ifBlank { "bekroid-download" }
             val request = DownloadManager.Request(uri)
                 .setTitle(fileName)
-                .setMimeType(mimeType ?: contentResolver.getType(uri))
                 .setDescription("Downloading inside Bekroid")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setAllowedOverMetered(true)
                 .setAllowedOverRoaming(false)
                 .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+            val detectedMime = mimeType?.takeIf { it.isNotBlank() } ?: URLConnection.guessContentTypeFromName(fileName)
+            if (!detectedMime.isNullOrBlank()) request.setMimeType(detectedMime)
             headers.forEach { (name, value) ->
                 if (name.isNotBlank() && value.isNotBlank() && name.none { it == '\\r' || it == '\\n' } &&
                     value.none { it == '\\r' || it == '\\n' }) {
