@@ -334,11 +334,8 @@ class MainActivity : AppCompatActivity() {
         when (id) {
             "files" -> showFilesWindow()
             "browser", "google" -> showBrowserWindow("https://www.google.com")
-            "youtube" -> openOfficialAppOrStore(
-                "com.google.android.youtube",
-                "https://play.google.com/store/apps/details?id=com.google.android.youtube",
-                "https://www.youtube.com"
-            )
+            // Keep YouTube inside Bekroid instead of launching the external YouTube app.
+            "youtube" -> showBrowserWindow("https://m.youtube.com")
             "chrome" -> openOfficialAppOrStore(
                 "com.android.chrome",
                 "https://play.google.com/store/apps/details?id=com.android.chrome",
