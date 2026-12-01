@@ -1096,8 +1096,19 @@ class MainActivity : AppCompatActivity() {
                     request.addRequestHeader(name, value)
                 }
             }
-            (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
-            Toast.makeText(this, "Download queued in Bekroid. Open Bek Downloads to track it.", Toast.LENGTH_LONG).show()
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Download file?")
+                .setMessage("$fileName\n\nSource: ${uri.host}\n\nDownload this file to Bekroid's Downloads folder?")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Download") { _, _ ->
+                    try {
+                        (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
+                        Toast.makeText(this, "Download queued in Bekroid. Open Bek Downloads to track it.", Toast.LENGTH_LONG).show()
+                    } catch (_: Exception) {
+                        Toast.makeText(this, "Android could not start this download. Check storage and the link.", Toast.LENGTH_LONG).show()
+                    }
+                }
+                .show()
         } catch (_: Exception) {
             Toast.makeText(this, "Android could not start this download. Check storage and the link.", Toast.LENGTH_LONG).show()
         }
