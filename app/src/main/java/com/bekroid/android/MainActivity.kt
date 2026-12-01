@@ -382,7 +382,7 @@ class MainActivity : AppCompatActivity() {
     private fun showBrowserWindow(startUrl: String = "https://www.google.com") {
         val c = makeWindow("Bek Browser", 390, 560, false)
         val address = EditText(this).apply {
-            singleLine = true
+            setSingleLine(true)
             textSize = 13f
             hint = "Search or enter website"
             setText(startUrl)
