@@ -11,6 +11,11 @@ on:
 permissions:
   contents: read
 
+# Keep only the newest PC OS build active; older identical builds waste CI time.
+concurrency:
+  group: bekroid-pc-os-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-24.04
