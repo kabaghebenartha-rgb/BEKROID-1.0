@@ -29,7 +29,7 @@ The virtual-machine environment intended to manage guest operating systems and b
 
 ## Four main development goals
 
-1. **Downloads and app access:** reliable direct-file downloads, a clear downloads manager, and official app-store handoff without silent installs or bypassing platform restrictions.
+1. **Downloads and app access:** reliable direct-file downloads, a clear downloads manager, official app-store handoff, and a consistent contextual Download button wherever Bekroid displays a downloadable item or direct file link—without silent installs or bypassing platform restrictions.
 2. **Bekroid PC OS:** a branded, bootable x86_64 Linux preview, then a lightweight graphical desktop and core system apps.
 3. **PC-style design integration:** a consistent desktop, windows, taskbar, app library, files, settings, and visual identity across Bekroid environments.
 4. **Bek VM inside Bekroid Android:** a real isolated virtual-machine engine, virtual disks, display/input, networking and a tested boot path for Bekroid PC OS. The current VM screen is only a profile manager.
@@ -57,6 +57,7 @@ The Android, PC and VM components cannot all use one identical binary: Android A
 - VM performance on Android depends on CPU architecture, available memory, Android version and whether a suitable acceleration backend is available.
 - Bek Files browses a user-granted folder through Android's document provider. It does not have unrestricted access to all phone storage.
 - Bek Browser is Android WebView, not full Chrome. It downloads regular HTTP/HTTPS links supported by Android DownloadManager; streaming sites and protected media need their official apps.
+- Download actions should appear beside eligible downloadable content across Bek Browser, Bek Store listings where a legitimate direct file is offered, file/resource pages, and future content apps. Each action must identify the file, show size/source when available, report progress and outcome, and route the completed file into Bek Downloads. Do not show a misleading Download button for content that cannot legally or technically be downloaded.
 - Bek Store is a curated launcher for official Google Play listings, not an independent app marketplace. YouTube videos must use YouTube's own offline feature where available; Bekroid does not extract videos into MP4 files.
 - Do not assume Windows desktop programs run on Bekroid Android or Bekroid PC OS. Compatibility needs a suitable runtime and testing.
 
