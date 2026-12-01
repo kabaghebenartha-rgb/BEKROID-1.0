@@ -572,6 +572,23 @@ class MainActivity : AppCompatActivity() {
         val c = makeWindow("Bek VM • Virtual Computer", 370, 520)
         c.addView(text("Bek VM", 22f, textColor(), true))
         c.addView(text("Create a virtual-computer profile for a future Bekroid PC OS guest.", 12f, muted()))
+        val memoryInfo = android.app.ActivityManager.MemoryInfo()
+        (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(memoryInfo)
+        val host64Bit = android.os.Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()
+        val hostRamGb = memoryInfo.totalMem / (1024.0 * 1024.0 * 1024.0)
+        val apiSupported = android.os.Build.VERSION.SDK_INT >= 30
+        c.addView(text("Host readiness check", 13f, muted(), true))
+        c.addView(text(
+            "Android API: ${android.os.Build.VERSION.SDK_INT} " +
+                (if (apiSupported) "• meets Android 11+ candidate requirement" else "• below Android 11+ candidate requirement"),
+            12f, if (apiSupported) Color.rgb(110, 220, 160) else Color.rgb(255, 190, 90)
+        ))
+        c.addView(text(
+            "64-bit CPU support: " + if (host64Bit) "available" else "not detected",
+            12f, if (host64Bit) textColor() else Color.rgb(255, 190, 90)
+        ))
+        c.addView(text("Total device RAM: " + String.format(Locale.getDefault(), "%.1f GB", hostRamGb), 12f, muted()))
+        c.addView(text("These checks do not mean a VM engine is installed. The engine is still a separate development task.", 11f, muted()))
         val name = EditText(this).apply {
             setSingleLine(true)
             hint = "Virtual machine name"
