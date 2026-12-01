@@ -42,4 +42,6 @@ The first reliable development target is QEMU on a desktop/Linux host for PC OS 
 
 ## Current status
 
-**Design and research only.** The repository does not yet contain an Android QEMU backend, VM execution service, or working ISO boot feature. The next implementation phase is to validate the PC OS in desktop QEMU, then evaluate a maintained Android-compatible QEMU port before integrating a native engine into the APK.
+**Profile manager foundation implemented in Bekroid Android.** The app now has a Bek VM entry in the desktop, Start menu and App Library. It can save a local VM profile (name, virtual CPU count and guest RAM choice) and select a boot-image file through Android's document picker. The selected image is retained as a URI reference; it is not copied, mounted or executed.
+
+**Not implemented yet:** Android QEMU/native backend, virtual disk creation, guest networking, pause/resume/shutdown service, and working ISO boot. The Start control is deliberately disabled so the profile screen cannot imply that an engine exists. The next phase is to get the PC OS boot smoke test passing in desktop QEMU, then evaluate a maintained Android-compatible QEMU port before integrating a native engine into the APK.
