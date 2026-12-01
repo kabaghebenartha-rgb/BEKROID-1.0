@@ -48,7 +48,7 @@ class MainActivity : AppCompatActivity() {
     private val clockUpdater = object : Runnable {
         override fun run() {
             if (::taskbarStatus.isInitialized) {
-                taskbarStatus.text = "◉  ▰\\n" + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
+                taskbarStatus.text = "◉  ▰\n" + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
             }
             clockHandler.postDelayed(this, 30_000L)
         }
@@ -177,7 +177,7 @@ class MainActivity : AppCompatActivity() {
         }
         taskbar.addView(search, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(8); rightMargin = dp(8) })
         taskbarStatus = TextView(this).apply {
-            text = "◉  ▰\\n" + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
+            text = "◉  ▰\n" + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
             textSize = 10f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             contentDescription = "Network and current time"
         }
