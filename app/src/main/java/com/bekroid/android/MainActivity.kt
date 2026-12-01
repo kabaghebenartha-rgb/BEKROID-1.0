@@ -356,6 +356,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun makeWindow(title: String, width: Int = 340, height: Int = 440, scrollContent: Boolean = true): LinearLayout {
+        // Scale app windows up on tablets while keeping a safe margin on phones.
+        val metrics = resources.displayMetrics
+        val windowWidth = max(dp(width), (metrics.widthPixels * 0.62f).toInt())
+            .coerceAtMost((metrics.widthPixels * 0.90f).toInt())
+        val windowHeight = max(dp(height), (metrics.heightPixels * 0.62f).toInt())
+            .coerceAtMost((metrics.heightPixels * 0.82f).toInt())
         val win = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = shape(if (dark) Color.rgb(18, 32, 54) else Color.rgb(249, 252, 255), 18)
@@ -375,7 +381,7 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener {
                 val lp = win.layoutParams as FrameLayout.LayoutParams
                 if (lp.width == -1) {
-                    lp.width = dp(width); lp.height = dp(height)
+                    lp.width = windowWidth; lp.height = windowHeight
                     lp.gravity = Gravity.CENTER
                 } else {
                     lp.width = -1; lp.height = -1; lp.setMargins(dp(5), dp(35), dp(5), dp(68))
@@ -417,7 +423,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             win.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
         }
-        val lp = FrameLayout.LayoutParams(dp(width), dp(height), Gravity.CENTER).apply { topMargin = dp(10) }
+        val lp = FrameLayout.LayoutParams(windowWidth, windowHeight, Gravity.CENTER).apply { topMargin = dp(10) }
         windowLayer.addView(win, lp)
         win.bringToFront()
         return content
