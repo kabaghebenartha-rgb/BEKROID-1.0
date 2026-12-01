@@ -3,7 +3,6 @@ package com.bekroid.android
 import android.app.Activity
 import android.content.Intent
 import android.content.ClipData
-import android.content.ClipData
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -200,7 +199,7 @@ class MainActivity : AppCompatActivity() {
                 setOnLongClickListener { view ->
                     view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
                     val dragData = ClipData.newPlainText("Bekroid shortcut", name)
-                    view.startDragAndDrop(dragData, View.DragShadowBuilder(view), view, 0)
+                    view.startDrag(dragData, View.DragShadowBuilder(view), view, 0)
                     true
                 }
             }
