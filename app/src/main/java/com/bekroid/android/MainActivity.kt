@@ -233,7 +233,7 @@ class MainActivity : AppCompatActivity() {
         bar.addView(text(title, 13f, Color.WHITE, true), LinearLayout.LayoutParams(0, dp(40), 1f))
         val minimize = TextView(this).apply {
             text = "—"; textSize = 18f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-            setOnClickListener { windowLayer.removeView(win) }
+            setOnClickListener { minimizeWindow(win, title) }
         }
         val maximize = TextView(this).apply {
             text = "□"; textSize = 17f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
@@ -286,6 +286,34 @@ class MainActivity : AppCompatActivity() {
         windowLayer.addView(win, lp)
         win.bringToFront()
         return content
+    }
+
+    // Minimizing hides a window without destroying its content or WebView state.
+    private fun minimizeWindow(win: View, title: String) {
+        val savedParams = FrameLayout.LayoutParams(win.layoutParams as FrameLayout.LayoutParams)
+        val savedX = win.x
+        val savedY = win.y
+        windowLayer.removeView(win)
+
+        val restoreChip = TextView(this).apply {
+            text = "↗  $title"
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = shape(Color.rgb(24, 55, 92), 16)
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            elevation = dp(16).toFloat()
+            setOnClickListener {
+                root.removeView(this)
+                windowLayer.addView(win, savedParams)
+                win.x = savedX
+                win.y = savedY
+                win.bringToFront()
+            }
+        }
+        root.addView(restoreChip, FrameLayout.LayoutParams(-2, dp(42), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+            topMargin = dp(42)
+        })
     }
 
     private fun addAction(parent: LinearLayout, title: String, action: () -> Unit) {
