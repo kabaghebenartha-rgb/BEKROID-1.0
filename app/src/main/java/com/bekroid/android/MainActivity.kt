@@ -335,7 +335,7 @@ class MainActivity : AppCompatActivity() {
         when (id) {
             "files" -> showFilesWindow()
             "browser", "google", "chrome" -> showBrowserWindow("https://www.google.com")
-            "playstore" -> showBrowserWindow("https://play.google.com/store")
+            "playstore" -> openOfficialAppOrStore("com.android.vending", "https://play.google.com/store", "https://play.google.com/store")
             // Keep YouTube inside Bekroid instead of launching the external YouTube app.
             "youtube" -> showBrowserWindow("https://m.youtube.com")
             "store" -> showStoreWindow()
@@ -482,9 +482,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openPlayStoreListing(packageName: String) {
-        // Keep the listing inside Bekroid. Android/Google Play may still require
-        // its official installer UI to complete an app installation.
-        showBrowserWindow("https://play.google.com/store/apps/details?id=" + Uri.encode(packageName))
+        // Use the official Google Play app for the secure install flow.
+        // If Play Store is unavailable, fall back to its web listing inside Bekroid.
+        val marketIntent = Intent(Intent.ACTION_VIEW,
+            Uri.parse("market://details?id=" + Uri.encode(packageName)))
+        try {
+            if (marketIntent.resolveActivity(packageManager) != null) {
+                startActivity(marketIntent)
+            } else {
+                showBrowserWindow("https://play.google.com/store/apps/details?id=" + Uri.encode(packageName))
+            }
+        } catch (_: Exception) {
+            showBrowserWindow("https://play.google.com/store/apps/details?id=" + Uri.encode(packageName))
+        }
     }
 
     private fun showAppsWindow() {
