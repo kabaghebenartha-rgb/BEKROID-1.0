@@ -881,26 +881,12 @@ class MainActivity : AppCompatActivity() {
             }
             setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
                 try {
-                    val guessedName = URLUtil.guessFileName(url, contentDisposition, mimeType)
-                    val safeName = guessedName.replace(Regex("[\\\\/:*?\\\"<>|]"), "_").take(120).ifBlank { "bekroid-download" }
-                    val downloadUri = Uri.parse(url)
-                    if (downloadUri.scheme != "http" && downloadUri.scheme != "https") {
-                        Toast.makeText(this@MainActivity, "Only regular HTTP/HTTPS file links can be downloaded here", Toast.LENGTH_LONG).show()
-                        return@DownloadListener
-                    }
-                    val request = DownloadManager.Request(downloadUri)
-                        .setTitle(safeName)
-                        .setMimeType(mimeType)
-                        .setDescription("Downloading an available file with Bekroid")
-                        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                        .setAllowedOverMetered(true)
-                        .setAllowedOverRoaming(false)
-                        .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, safeName)
                     val cookie = android.webkit.CookieManager.getInstance().getCookie(url)
-                    if (!cookie.isNullOrBlank()) request.addRequestHeader("Cookie", cookie)
-                    if (!userAgent.isNullOrBlank()) request.addRequestHeader("User-Agent", userAgent)
-                    (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
-                    Toast.makeText(this@MainActivity, "Download started", Toast.LENGTH_SHORT).show()
+                    val headers = mutableMapOf<String, String>()
+                    if (!cookie.isNullOrBlank()) headers["Cookie"] = cookie
+                    if (!userAgent.isNullOrBlank()) headers["User-Agent"] = userAgent
+                    enqueueDirectDownload(url, contentDisposition, mimeType, headers)
+
                 } catch (_: Exception) {
                     Toast.makeText(this@MainActivity, "Could not start this download", Toast.LENGTH_SHORT).show()
                 }
@@ -1023,7 +1009,8 @@ class MainActivity : AppCompatActivity() {
                 val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 if (status == DownloadManager.STATUS_SUCCESSFUL && id >= 0L) {
                     val open = TextView(this).apply {
-                        text = "Open"; gravity = Gravity.CENTER; textSize = 12f
+                        text = if (title.lowercase(Locale.ROOT).endsWith(".apk")) "Install APK" else "Open"
+                        gravity = Gravity.CENTER; textSize = 12f
                         setTextColor(Color.WHITE); background = shape(blue, 9)
                         setPadding(dp(15), dp(8), dp(15), dp(8))
                         setOnClickListener {
@@ -1032,12 +1019,17 @@ class MainActivity : AppCompatActivity() {
                                 if (uri == null) {
                                     Toast.makeText(this@MainActivity, "Downloaded file is unavailable", Toast.LENGTH_SHORT).show()
                                 } else {
-                                    val mime = contentResolver.getType(uri) ?: "*/*"
+                                    val isApk = title.lowercase(Locale.ROOT).endsWith(".apk")
+                                    val mime = if (isApk) "application/vnd.android.package-archive"
+                                        else contentResolver.getType(uri) ?: "*/*"
                                     val intent = Intent(Intent.ACTION_VIEW).apply {
                                         setDataAndType(uri, mime)
                                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                     }
                                     startActivity(intent)
+                                    if (isApk) Toast.makeText(this@MainActivity,
+                                        "Android will ask you to confirm APK installation. Bekroid cannot install it silently.",
+                                        Toast.LENGTH_LONG).show()
                                 }
                             } catch (_: Exception) {
                                 Toast.makeText(this@MainActivity, "No app can open this file", Toast.LENGTH_SHORT).show()
@@ -1067,29 +1059,44 @@ class MainActivity : AppCompatActivity() {
         addAction(c, "Refresh downloads") { refreshWindow() }
     }
 
-    private fun enqueueDirectDownload(rawUrl: String) {
+    // One download path is shared by browser downloads, long-press actions and pasted links.
+    // Android DownloadManager supports large files and resumes some interrupted transfers
+    // when the remote server supports HTTP range requests.
+    private fun enqueueDirectDownload(
+        rawUrl: String,
+        contentDisposition: String? = null,
+        mimeType: String? = null,
+        headers: Map<String, String> = emptyMap()
+    ) {
         val url = rawUrl.trim()
         val uri = try { Uri.parse(url) } catch (_: Exception) { null }
         if (uri == null || (uri.scheme != "http" && uri.scheme != "https") ||
             uri.host.isNullOrBlank() || !uri.userInfo.isNullOrBlank()) {
-            Toast.makeText(this, "Enter a valid direct HTTP/HTTPS file link", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "This is not a direct HTTP/HTTPS file link. Try a direct file link instead.", Toast.LENGTH_LONG).show()
             return
         }
         try {
-            val fileName = URLUtil.guessFileName(url, null, null)
+            val fileName = URLUtil.guessFileName(url, contentDisposition, mimeType)
                 .replace(Regex("[\\\\/:*?\\\"<>|]"), "_")
                 .take(120).ifBlank { "bekroid-download" }
             val request = DownloadManager.Request(uri)
                 .setTitle(fileName)
-                .setDescription("Direct file download requested in Bekroid")
+                .setMimeType(mimeType ?: contentResolver.getType(uri))
+                .setDescription("Downloading inside Bekroid")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setAllowedOverMetered(true)
                 .setAllowedOverRoaming(false)
                 .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+            headers.forEach { (name, value) ->
+                if (name.isNotBlank() && value.isNotBlank() && name.none { it == '\\r' || it == '\\n' } &&
+                    value.none { it == '\\r' || it == '\\n' }) {
+                    request.addRequestHeader(name, value)
+                }
+            }
             (getSystemService(DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
-            Toast.makeText(this, "Download queued. Check Bek Downloads.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Download queued in Bekroid. Open Bek Downloads to track it.", Toast.LENGTH_LONG).show()
         } catch (_: Exception) {
-            Toast.makeText(this, "Android could not start this download", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Android could not start this download. Check storage and the link.", Toast.LENGTH_LONG).show()
         }
     }
 
