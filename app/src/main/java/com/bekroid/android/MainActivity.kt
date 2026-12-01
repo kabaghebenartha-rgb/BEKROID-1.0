@@ -9,6 +9,8 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.Environment
 import android.os.StatFs
 import android.provider.Settings
@@ -41,6 +43,16 @@ class MainActivity : AppCompatActivity() {
     private var z = 10
     private var dark = true
     private var selectedFile: Uri? = null
+    private lateinit var taskbarStatus: TextView
+    private val clockHandler = Handler(Looper.getMainLooper())
+    private val clockUpdater = object : Runnable {
+        override fun run() {
+            if (::taskbarStatus.isInitialized) {
+                taskbarStatus.text = "◉  ▰\\n" + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
+            }
+            clockHandler.postDelayed(this, 30_000L)
+        }
+    }
 
     private val picker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
@@ -66,6 +78,17 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         dark = prefs.getBoolean("dark", true)
         buildDesktop()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        clockHandler.removeCallbacks(clockUpdater)
+        clockUpdater.run()
+    }
+
+    override fun onPause() {
+        clockHandler.removeCallbacks(clockUpdater)
+        super.onPause()
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -153,11 +176,12 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { toggleStart() }
         }
         taskbar.addView(search, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(8); rightMargin = dp(8) })
-        val status = TextView(this).apply {
-            text = "◉  ▰\n" + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
+        taskbarStatus = TextView(this).apply {
+            text = "◉  ▰\\n" + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
             textSize = 10f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            contentDescription = "Network and current time"
         }
-        taskbar.addView(status, LinearLayout.LayoutParams(dp(70), -2))
+        taskbar.addView(taskbarStatus, LinearLayout.LayoutParams(dp(70), -2))
         root.addView(taskbar, FrameLayout.LayoutParams(-1, dp(58), Gravity.BOTTOM).apply {
             setMargins(dp(10), 0, dp(10), dp(10))
         })
