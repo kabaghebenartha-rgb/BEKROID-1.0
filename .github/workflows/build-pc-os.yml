@@ -2,7 +2,7 @@ name: Build Bekroid PC OS preview
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "bekroid/**" ]
     paths:
       - "pc-os/**"
       - ".github/workflows/build-pc-os.yml"
