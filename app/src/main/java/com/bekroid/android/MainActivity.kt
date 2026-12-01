@@ -3,6 +3,7 @@ package com.bekroid.android
 import android.app.Activity
 import android.content.Intent
 import android.content.ClipData
+import android.content.ClipData
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -190,6 +191,12 @@ class MainActivity : AppCompatActivity() {
                 addView(text(icon, 27f, Color.WHITE), LinearLayout.LayoutParams(-2, dp(38)))
                 addView(text(name, 10.5f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
                 setOnClickListener { launch(action) }
+                setOnLongClickListener { view ->
+                    view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                    val dragData = ClipData.newPlainText("Bekroid shortcut", name)
+                    view.startDragAndDrop(dragData, View.DragShadowBuilder(view), view, 0)
+                    true
+                }
             }
             val cell = GridLayout.LayoutParams().apply {
                 width = 0
@@ -198,6 +205,34 @@ class MainActivity : AppCompatActivity() {
                 setMargins(dp(4), dp(4), dp(4), dp(4))
             }
             iconGrid.addView(item, cell)
+        }
+        iconGrid.setOnDragListener { _, event ->
+            when (event.action) {
+                android.view.DragEvent.ACTION_DRAG_STARTED -> true
+                android.view.DragEvent.ACTION_DROP -> {
+                    val source = event.localState as? View
+                    if (source != null && source.parent === iconGrid) {
+                        var targetIndex = -1
+                        for (index in 0 until iconGrid.childCount) {
+                            val child = iconGrid.getChildAt(index)
+                            val hit = android.graphics.Rect()
+                            child.getHitRect(hit)
+                            if (hit.contains(event.x.toInt(), event.y.toInt())) {
+                                targetIndex = index
+                                break
+                            }
+                        }
+                        if (targetIndex >= 0 && source !== iconGrid.getChildAt(targetIndex)) {
+                            val params = source.layoutParams
+                            iconGrid.removeView(source)
+                            iconGrid.addView(source, targetIndex.coerceIn(0, iconGrid.childCount), params)
+                        }
+                    }
+                    true
+                }
+                android.view.DragEvent.ACTION_DRAG_ENDED -> true
+                else -> true
+            }
         }
         desktop.addView(iconGrid, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         root.addView(desktop, FrameLayout.LayoutParams(-1, -1))
