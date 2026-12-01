@@ -134,8 +134,13 @@ class MainActivity : AppCompatActivity() {
         setColor(color); cornerRadius = dp(radius).toFloat()
     }
     private fun gradient() = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-        intArrayOf(Color.rgb(5, 37, 91), Color.rgb(15, 102, 185), Color.rgb(38, 174, 207)))
-        .apply { cornerRadius = dp(24).toFloat() }
+        intArrayOf(
+            Color.rgb(5, 18, 48),
+            Color.rgb(25, 45, 105),
+            Color.rgb(77, 54, 145),
+            Color.rgb(17, 112, 157),
+            Color.rgb(8, 42, 76)
+        )).apply { cornerRadius = dp(24).toFloat() }
 
     private fun styledSpinner(options: List<String>, selected: Int): Spinner {
         val adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, options) {
@@ -183,7 +188,7 @@ class MainActivity : AppCompatActivity() {
             if (online()) Color.rgb(110, 240, 180) else Color.YELLOW, true))
         desktop.addView(heading)
         desktop.addView(text(DateFormat.getDateInstance(DateFormat.FULL).format(Date()), 12f, Color.WHITE))
-        desktop.addView(text("Your workspace", 12f, Color.rgb(220, 237, 255)))
+        desktop.addView(text("Your workspace  •  Apps, files and tools", 12f, Color.rgb(232, 242, 255)))
         val shortcutCatalog = listOf(
             Triple("📁", "Bek Files", "files"), Triple("🌐", "Bek Browser", "browser"),
             Triple("📝", "Bek Notes", "notes"), Triple("▦", "App Library", "apps"),
@@ -197,7 +202,7 @@ class MainActivity : AppCompatActivity() {
             if (savedIndex < 0) Int.MAX_VALUE else savedIndex
         }
         val iconGrid = GridLayout(this).apply {
-            columnCount = 3
+            columnCount = if (resources.configuration.smallestScreenWidthDp >= 600) 4 else 3
             setPadding(dp(2), dp(10), dp(2), dp(4))
         }
         shortcuts.forEach { (icon, name, action) ->
@@ -208,7 +213,8 @@ class MainActivity : AppCompatActivity() {
                 isClickable = true
                 isFocusable = true
                 tag = action
-                background = shape(Color.argb(30, 255, 255, 255), 16)
+                background = shape(Color.argb(52, 255, 255, 255), 16)
+                elevation = dp(3).toFloat()
                 addView(text(icon, 27f, Color.WHITE), LinearLayout.LayoutParams(-2, dp(38)))
                 addView(text(name, 10.5f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
                 setOnClickListener { launch(action) }
@@ -266,7 +272,8 @@ class MainActivity : AppCompatActivity() {
         val taskbar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(8), dp(6), dp(8), dp(6))
-            background = shape(Color.argb(238, 13, 28, 52), 22)
+            background = shape(Color.argb(232, 10, 19, 42), 22)
+            elevation = dp(16).toFloat()
         }
         val start = TextView(this).apply {
             text = "⊞"; textSize = 27f; gravity = Gravity.CENTER
