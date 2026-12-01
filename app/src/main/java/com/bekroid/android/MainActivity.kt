@@ -188,7 +188,7 @@ class MainActivity : AppCompatActivity() {
             Triple("📝", "Bek Notes", "notes"), Triple("▦", "App Library", "apps"),
             Triple("▶", "YouTube", "youtube"), Triple("⚙", "Settings", "settings"),
             Triple("⌕", "Google", "google"), Triple("↓", "Downloads", "downloads"),
-            Triple("▣", "Bek Store", "store"), Triple("▥", "Bek VM", "vm")
+            Triple("▣", "Bek Store", "store"), Triple("▥", "Bek VM", "vm"), Triple("🌐", "Chrome", "chrome"), Triple("▶", "Play Store", "playstore")
         )
         val savedOrder = prefs.getString("desktop_order", "").orEmpty().split("|").filter { it.isNotBlank() }
         val shortcuts = shortcutCatalog.sortedBy { item ->
@@ -305,7 +305,7 @@ class MainActivity : AppCompatActivity() {
         val names = listOf("Bek Files" to "files", "Bek Browser" to "browser",
             "Bek Notes" to "notes", "Calculator" to "calculator", "Downloads" to "downloads",
             "Bek Store" to "store", "Google" to "google", "YouTube" to "youtube",
-            "Chrome" to "chrome", "Settings" to "settings", "Storage" to "storage", "Bek VM" to "vm")
+            "Chrome" to "chrome", "Play Store" to "playstore", "Settings" to "settings", "Storage" to "storage", "Bek VM" to "vm")
         names.chunked(3).forEach { group ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             group.forEach { (name, action) ->
@@ -333,14 +333,12 @@ class MainActivity : AppCompatActivity() {
     private fun launch(id: String) {
         when (id) {
             "files" -> showFilesWindow()
-            "browser", "google" -> showBrowserWindow("https://www.google.com")
+            "browser", "google", "chrome" -> showBrowserWindow("https://www.google.com")
+            "playstore" -> showBrowserWindow("https://play.google.com/store")
             // Keep YouTube inside Bekroid instead of launching the external YouTube app.
             "youtube" -> showBrowserWindow("https://m.youtube.com")
-            "chrome" -> openOfficialAppOrStore(
-                "com.android.chrome",
-                "https://play.google.com/store/apps/details?id=com.android.chrome",
-                "https://www.google.com/chrome/"
-            )
+            // Chrome is represented by Bek Browser so the user stays inside Bekroid.
+            "chrome" -> showBrowserWindow("https://www.google.com")
             "store" -> showStoreWindow()
             "downloads" -> showDownloadsWindow()
             "apps" -> showAppsWindow()
@@ -478,22 +476,16 @@ class MainActivity : AppCompatActivity() {
             c.addView(text(description, 11f, muted()))
             addAction(c, "View $name on Google Play") { openPlayStoreListing(packageName) }
         }
-        addAction(c, "Browse Google Play Store") {
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://store")))
-            } catch (_: Exception) {
-                showBrowserWindow("https://play.google.com/store")
-            }
+        addAction(c, "Browse Google Play Store inside Bekroid") {
+            showBrowserWindow("https://play.google.com/store")
         }
         c.addView(text("Only install apps from sources you trust. Bekroid does not silently install APK files.", 11f, muted()))
     }
 
     private fun openPlayStoreListing(packageName: String) {
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + Uri.encode(packageName))))
-        } catch (_: Exception) {
-            showBrowserWindow("https://play.google.com/store/apps/details?id=" + Uri.encode(packageName))
-        }
+        // Keep the listing inside Bekroid. Android/Google Play may still require
+        // its official installer UI to complete an app installation.
+        showBrowserWindow("https://play.google.com/store/apps/details?id=" + Uri.encode(packageName))
     }
 
     private fun showAppsWindow() {
@@ -501,7 +493,7 @@ class MainActivity : AppCompatActivity() {
         c.addView(text("Your applications", 21f, textColor(), true))
         listOf("Bek Files" to "files", "Bek Browser" to "browser", "Bek Notes" to "notes",
             "Calculator" to "calculator", "Downloads" to "downloads", "Bek Store" to "store",
-            "Google" to "google", "YouTube" to "youtube", "Chrome" to "chrome",
+            "Google" to "google", "YouTube" to "youtube", "Chrome" to "chrome", "Play Store" to "playstore",
             "Settings" to "settings", "Storage" to "storage", "Bek VM" to "vm").forEach { (name, id) ->
             addAction(c, "▣   $name") { launch(id) }
         }
@@ -993,11 +985,15 @@ class MainActivity : AppCompatActivity() {
             val idCol = it.getColumnIndex(DownloadManager.COLUMN_ID)
             val titleCol = it.getColumnIndex(DownloadManager.COLUMN_TITLE)
             val statusCol = it.getColumnIndex(DownloadManager.COLUMN_STATUS)
+            val downloadedCol = it.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
+            val totalCol = it.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
             while (it.moveToNext()) {
                 count++
                 val id = if (idCol >= 0) it.getLong(idCol) else -1L
                 val title = if (titleCol >= 0) it.getString(titleCol) ?: "Download" else "Download"
                 val status = if (statusCol >= 0) it.getInt(statusCol) else -1
+                val downloaded = if (downloadedCol >= 0) it.getLong(downloadedCol) else -1L
+                val total = if (totalCol >= 0) it.getLong(totalCol) else -1L
                 val state = when (status) {
                     DownloadManager.STATUS_SUCCESSFUL -> "Completed"
                     DownloadManager.STATUS_FAILED -> "Failed"
@@ -1012,7 +1008,20 @@ class MainActivity : AppCompatActivity() {
                     background = shape(surface(), 12)
                 }
                 row.addView(text(title, 13f, textColor(), true))
-                row.addView(text(state, 11f, muted()))
+                val progressLabel = if (downloaded >= 0L && total > 0L) {
+                    val percent = (downloaded * 100L / total).coerceIn(0L, 100L)
+                    "$state • $percent% • ${formatBytes(downloaded)} / ${formatBytes(total)}"
+                } else if (downloaded >= 0L && status == DownloadManager.STATUS_RUNNING) {
+                    "$state • ${formatBytes(downloaded)} downloaded"
+                } else state
+                row.addView(text(progressLabel, 11f, muted()))
+                if (status == DownloadManager.STATUS_RUNNING || status == DownloadManager.STATUS_PENDING) {
+                    val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                        isIndeterminate = total <= 0L
+                        if (total > 0L) { max = 100; progress = (downloaded * 100L / total).toInt().coerceIn(0, 100) }
+                    }
+                    row.addView(progress, LinearLayout.LayoutParams(-1, dp(7)).apply { bottomMargin = dp(7) })
+                }
                 val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 if (status == DownloadManager.STATUS_SUCCESSFUL && id >= 0L) {
                     val open = TextView(this).apply {
@@ -1098,37 +1107,3 @@ class MainActivity : AppCompatActivity() {
         }
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + Uri.encode(packageName))))
-        } catch (_: Exception) {
-            showBrowserWindow(if (storeUrl.isNotBlank()) storeUrl else webFallback)
-        }
-    }
-
-    private fun openUrl(url: String) {
-        showBrowserWindow(url)
-    }
-    private fun openAndroidSettings() {
-        try { startActivity(Intent(Settings.ACTION_SETTINGS)) } catch (_: Exception) {}
-    }
-    private fun online(): Boolean {
-        val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
-        val n = cm.activeNetwork ?: return false
-        val c = cm.getNetworkCapabilities(n) ?: return false
-        return c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-    }
-    private fun networkName(): String {
-        val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
-        val n = cm.activeNetwork ?: return "Offline"
-        val c = cm.getNetworkCapabilities(n) ?: return "Offline"
-        return when {
-            !c.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) -> "Connected, no internet"
-            c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
-            c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobile data"
-            else -> "Internet connected"
-        }
-    }
-    private fun formatBytes(value: Long): String {
-        val gb = value / (1024.0 * 1024.0 * 1024.0)
-        return if (gb >= 1) String.format(Locale.getDefault(), "%.2f GB", gb)
-        else String.format(Locale.getDefault(), "%.0f MB", value / (1024.0 * 1024.0))
-    }
-}
