@@ -39,6 +39,12 @@ jobs:
         run: |
           make -C buildroot qemu_x86_64_defconfig
           echo "BR2_ROOTFS_OVERLAY=\"$GITHUB_WORKSPACE/pc-os/overlay\"" >> buildroot/.config
+          echo "BR2_TARGET_GRUB2=y" >> buildroot/.config
+          echo "BR2_TARGET_GRUB2_I386_PC=y" >> buildroot/.config
+          echo "BR2_TARGET_GRUB2_BUILTIN_MODULES_PC=\"boot linux iso9660 ext2 fat squash4 part_msdos part_gpt normal biosdisk\"" >> buildroot/.config
+          echo "BR2_TARGET_ROOTFS_ISO9660=y" >> buildroot/.config
+          echo "BR2_TARGET_ROOTFS_ISO9660_GRUB2=y" >> buildroot/.config
+          echo "BR2_TARGET_ROOTFS_ISO9660_BOOT_MENU=\"$GITHUB_WORKSPACE/pc-os/grub.cfg\"" >> buildroot/.config
           make -C buildroot olddefconfig
 
       - name: Build Linux kernel and root filesystem
@@ -46,16 +52,15 @@ jobs:
           make -C buildroot -j$(nproc)
           test -s buildroot/output/images/bzImage
           test -s buildroot/output/images/rootfs.ext2
+          test -s buildroot/output/images/rootfs.iso9660
 
-      - name: Boot-test Bekroid kernel in QEMU
+      - name: Boot-test Bekroid PC OS ISO in QEMU
         run: |
           set +e
           timeout 120s qemu-system-x86_64 \
             -machine pc -m 512 \
-            -kernel buildroot/output/images/bzImage \
-            -drive file=buildroot/output/images/rootfs.ext2,format=raw,if=ide \
-            -append "root=/dev/sda rw console=ttyS0" \
-            -display none -serial file:qemu-boot.log -monitor none -no-reboot
+            -cdrom buildroot/output/images/rootfs.iso9660 \
+            -boot d -display none -serial file:qemu-boot.log -monitor none -no-reboot
           qemu_status=$?
           set -e
           if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then
