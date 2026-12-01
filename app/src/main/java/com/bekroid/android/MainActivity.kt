@@ -87,21 +87,37 @@ class MainActivity : AppCompatActivity() {
         desktop.addView(text(DateFormat.getDateInstance(DateFormat.FULL).format(Date()), 12f, Color.WHITE))
         desktop.addView(text("Your workspace", 12f, Color.rgb(220, 237, 255)))
         val shortcuts = listOf(
-            Triple("📁", "Bek Files", "files"), Triple("🌐", "Browser", "browser"),
-            Triple("📝", "Notes", "notes"), Triple("▦", "Apps", "apps"),
-            Triple("▶", "YouTube", "youtube"), Triple("⚙", "Settings", "settings")
+            Triple("📁", "Bek Files", "files"), Triple("🌐", "Bek Browser", "browser"),
+            Triple("📝", "Bek Notes", "notes"), Triple("▦", "App Library", "apps"),
+            Triple("▶", "YouTube", "youtube"), Triple("⚙", "Settings", "settings"),
+            Triple("⌕", "Google", "google"), Triple("↓", "Downloads", "downloads"),
+            Triple("▣", "Bek Store", "store")
         )
+        val iconGrid = GridLayout(this).apply {
+            columnCount = 3
+            setPadding(dp(2), dp(10), dp(2), dp(4))
+        }
         shortcuts.forEach { (icon, name, action) ->
             val item = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(8), dp(7), dp(8), dp(7)); isClickable = true
-                background = shape(Color.argb(28, 255, 255, 255), 14)
-                addView(text(icon, 24f, Color.WHITE), LinearLayout.LayoutParams(dp(48), -2))
-                addView(text(name, 14f, Color.WHITE, true))
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(5), dp(8), dp(5), dp(8))
+                isClickable = true
+                isFocusable = true
+                background = shape(Color.argb(30, 255, 255, 255), 16)
+                addView(text(icon, 27f, Color.WHITE), LinearLayout.LayoutParams(-2, dp(38)))
+                addView(text(name, 10.5f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
                 setOnClickListener { launch(action) }
             }
-            desktop.addView(item, LinearLayout.LayoutParams(dp(170), dp(55)).apply { topMargin = dp(8) })
+            val cell = GridLayout.LayoutParams().apply {
+                width = 0
+                height = dp(82)
+                columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                setMargins(dp(4), dp(4), dp(4), dp(4))
+            }
+            iconGrid.addView(item, cell)
         }
+        desktop.addView(iconGrid, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
         root.addView(desktop, FrameLayout.LayoutParams(-1, -1))
 
         windowLayer = FrameLayout(this)
@@ -225,15 +241,19 @@ class MainActivity : AppCompatActivity() {
         }
         listOf(minimize, maximize, close).forEach { bar.addView(it, LinearLayout.LayoutParams(dp(35), dp(38))) }
         bar.setOnTouchListener { _, event ->
-            val lp = win.layoutParams as FrameLayout.LayoutParams
             when (event.action) {
-                MotionEvent.ACTION_DOWN -> { win.tag = floatArrayOf(event.rawX, event.rawY, lp.leftMargin.toFloat(), lp.topMargin.toFloat()); true }
+                MotionEvent.ACTION_DOWN -> {
+                    win.tag = floatArrayOf(event.rawX, event.rawY, win.x, win.y)
+                    win.bringToFront()
+                    true
+                }
                 MotionEvent.ACTION_MOVE -> {
                     val p = win.tag as? FloatArray ?: return@setOnTouchListener true
-                    lp.gravity = Gravity.TOP or Gravity.LEFT
-                    lp.leftMargin = (p[2] + event.rawX - p[0]).toInt().coerceIn(0, max(0, root.width - win.width))
-                    lp.topMargin = (p[3] + event.rawY - p[1]).toInt().coerceIn(dp(25), max(dp(25), root.height - dp(85)))
-                    win.layoutParams = lp; true
+                    win.x = (p[2] + event.rawX - p[0]).coerceIn(0f, max(0f, root.width.toFloat() - win.width))
+                    win.y = (p[3] + event.rawY - p[1]).coerceIn(
+                        dp(24).toFloat(), max(dp(24).toFloat(), root.height.toFloat() - win.height - dp(70))
+                    )
+                    true
                 }
                 else -> true
             }
@@ -397,7 +417,14 @@ class MainActivity : AppCompatActivity() {
             settings.domStorageEnabled = true
             settings.loadsImagesAutomatically = true
             settings.javaScriptCanOpenWindowsAutomatically = false
-            webViewClient = WebViewClient()
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    if (!url.isNullOrBlank()) address.setText(url)
+                }
+            }
             webChromeClient = WebChromeClient()
             setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
                 try {
@@ -416,6 +443,13 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(this@MainActivity, "Could not start this download", Toast.LENGTH_SHORT).show()
                 }
             })
+        }
+        address.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_GO ||
+                actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                web.loadUrl(normalizeAddress(address.text.toString()))
+                true
+            } else false
         }
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val go = TextView(this).apply {
