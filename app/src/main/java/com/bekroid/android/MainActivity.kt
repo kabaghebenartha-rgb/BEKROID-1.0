@@ -337,8 +337,6 @@ class MainActivity : AppCompatActivity() {
             "playstore" -> showBrowserWindow("https://play.google.com/store")
             // Keep YouTube inside Bekroid instead of launching the external YouTube app.
             "youtube" -> showBrowserWindow("https://m.youtube.com")
-            // Chrome is represented by Bek Browser so the user stays inside Bekroid.
-            "chrome" -> showBrowserWindow("https://www.google.com")
             "store" -> showStoreWindow()
             "downloads" -> showDownloadsWindow()
             "apps" -> showAppsWindow()
