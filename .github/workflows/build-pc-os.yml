@@ -21,7 +21,7 @@ jobs:
       - name: Install Buildroot host dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential bc cpio file rsync unzip wget git python3 libncurses-dev
+          sudo apt-get install -y build-essential bc cpio file rsync unzip wget git python3 libncurses-dev qemu-system-x86
 
       - name: Download stable Buildroot
         run: |
@@ -38,6 +38,24 @@ jobs:
           make -C buildroot -j2
           test -s buildroot/output/images/bzImage
           test -s buildroot/output/images/rootfs.ext2
+
+      - name: Boot-test Bekroid kernel in QEMU
+        run: |
+          set +e
+          timeout 60s qemu-system-x86_64 \
+            -machine pc -m 512 \
+            -kernel buildroot/output/images/bzImage \
+            -drive file=buildroot/output/images/rootfs.ext2,format=raw,if=ide \
+            -append "root=/dev/sda rw console=ttyS0" \
+            -display none -serial file:qemu-boot.log -monitor none -no-reboot
+          qemu_status=$?
+          set -e
+          if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then
+            cat qemu-boot.log
+            exit "$qemu_status"
+          fi
+          grep -E "Run /sbin/init as init process|Trying to run /sbin/init" qemu-boot.log
+          cat qemu-boot.log
 
       - name: Package preview images
         run: |
