@@ -49,6 +49,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val vmImagePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) {
+                // Some document providers do not offer persistable access.
+            }
+            prefs.edit().putString("vm_image_uri", uri.toString()).apply()
+            Toast.makeText(this, "Boot image selected for the VM profile", Toast.LENGTH_SHORT).show()
+            showVmWindow()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         dark = prefs.getBoolean("dark", true)
@@ -91,7 +104,7 @@ class MainActivity : AppCompatActivity() {
             Triple("📝", "Bek Notes", "notes"), Triple("▦", "App Library", "apps"),
             Triple("▶", "YouTube", "youtube"), Triple("⚙", "Settings", "settings"),
             Triple("⌕", "Google", "google"), Triple("↓", "Downloads", "downloads"),
-            Triple("▣", "Bek Store", "store")
+            Triple("▣", "Bek Store", "store"), Triple("▥", "Bek VM", "vm")
         )
         val iconGrid = GridLayout(this).apply {
             columnCount = 3
@@ -165,7 +178,7 @@ class MainActivity : AppCompatActivity() {
         val names = listOf("Bek Files" to "files", "Bek Browser" to "browser",
             "Bek Notes" to "notes", "Calculator" to "calculator", "Downloads" to "downloads",
             "Bek Store" to "store", "Google" to "google", "YouTube" to "youtube",
-            "Chrome" to "chrome", "Settings" to "settings", "Storage" to "storage")
+            "Chrome" to "chrome", "Settings" to "settings", "Storage" to "storage", "Bek VM" to "vm")
         names.chunked(3).forEach { group ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             group.forEach { (name, action) ->
@@ -203,6 +216,7 @@ class MainActivity : AppCompatActivity() {
             "calculator" -> showCalculatorWindow()
             "settings" -> showSettingsWindow()
             "storage" -> showStorageWindow()
+            "vm" -> showVmWindow()
         }
     }
 
@@ -289,7 +303,7 @@ class MainActivity : AppCompatActivity() {
         listOf("Bek Files" to "files", "Bek Browser" to "browser", "Bek Notes" to "notes",
             "Calculator" to "calculator", "Downloads" to "downloads", "Bek Store" to "store",
             "Google" to "google", "YouTube" to "youtube", "Chrome" to "chrome",
-            "Settings" to "settings", "Storage" to "storage").forEach { (name, id) ->
+            "Settings" to "settings", "Storage" to "storage", "Bek VM" to "vm").forEach { (name, id) ->
             addAction(c, "▣   $name") { launch(id) }
         }
     }
@@ -355,6 +369,71 @@ class MainActivity : AppCompatActivity() {
         addAction(c, "About Bekroid") {
             Toast.makeText(this, "Bekroid is a desktop-style Android workspace, not a replacement OS.", Toast.LENGTH_LONG).show()
         }
+    }
+
+    private fun showVmWindow() {
+        val c = makeWindow("Bek VM • Virtual Computer", 370, 520)
+        c.addView(text("Bek VM", 22f, textColor(), true))
+        c.addView(text("Create a virtual-computer profile for a future Bekroid PC OS guest.", 12f, muted()))
+        val name = EditText(this).apply {
+            setSingleLine(true)
+            hint = "Virtual machine name"
+            setText(prefs.getString("vm_name", "Bekroid PC"))
+            setTextColor(textColor())
+            setHintTextColor(muted())
+            background = shape(surface(), 10)
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+        }
+        c.addView(text("Machine name", 12f, muted()))
+        c.addView(name, LinearLayout.LayoutParams(-1, dp(46)).apply { bottomMargin = dp(10) })
+
+        c.addView(text("Virtual CPUs", 12f, muted()))
+        val cpu = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("1 CPU (recommended)", "2 CPUs"))
+            setSelection(if (prefs.getInt("vm_cpu", 1) == 2) 1 else 0)
+        }
+        c.addView(cpu, LinearLayout.LayoutParams(-1, dp(44)))
+
+        c.addView(text("Guest memory", 12f, muted()))
+        val memoryOptions = listOf("256 MB", "512 MB", "1024 MB")
+        val memory = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, memoryOptions)
+            val saved = prefs.getInt("vm_ram", 512)
+            setSelection(memoryOptions.indexOf("${saved} MB").coerceAtLeast(0))
+        }
+        c.addView(memory, LinearLayout.LayoutParams(-1, dp(44)))
+
+        val imageUri = prefs.getString("vm_image_uri", null)
+        val imageLabel = text(
+            if (imageUri.isNullOrBlank()) "No boot image selected" else "A boot image is saved in this profile",
+            12f, muted()
+        )
+        c.addView(imageLabel)
+        addAction(c, "Choose Bekroid PC OS image / ISO") {
+            vmImagePicker.launch(arrayOf("*/*"))
+        }
+        addAction(c, "Save virtual machine profile") {
+            val ram = memory.selectedItem.toString().substringBefore(" ").toIntOrNull() ?: 512
+            prefs.edit()
+                .putString("vm_name", name.text.toString().ifBlank { "Bekroid PC" })
+                .putInt("vm_cpu", if (cpu.selectedItemPosition == 1) 2 else 1)
+                .putInt("vm_ram", ram)
+                .apply()
+            Toast.makeText(this, "VM profile saved on this device", Toast.LENGTH_SHORT).show()
+        }
+        c.addView(text("Engine status", 12f, muted()))
+        c.addView(text("Not installed — this build cannot boot an ISO yet.", 14f, Color.rgb(255, 190, 90), true))
+        c.addView(text("Your selected image is only stored as a profile reference. It is not running and is not copied into a virtual disk.", 11f, muted()))
+        val start = TextView(this).apply {
+            text = "Start virtual machine (not available yet)"
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = shape(Color.rgb(90, 100, 115), 12)
+            setPadding(dp(10), dp(13), dp(10), dp(13))
+            isEnabled = false
+        }
+        c.addView(start, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        c.addView(text("Safety: Bek VM will use an isolated virtual disk when its engine is added. Never select Android system partitions or real device disks.", 10f, muted()))
     }
 
     private fun showStorageWindow() {
