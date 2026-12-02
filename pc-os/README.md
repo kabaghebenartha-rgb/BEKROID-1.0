@@ -36,7 +36,7 @@ Build a small, bootable x86_64 image that starts in a virtual machine. The first
 
 ## Current status
 
-The CI workflow is configured to build an x86_64 Buildroot ISO and run a QEMU serial-console boot smoke test. A downloadable preview is only considered ready after the workflow succeeds and its artifact is inspected. This is a minimal Linux boot milestone, not yet the graphical Bekroid desktop or a daily-use PC operating system.
+The CI workflow builds an x86_64 Buildroot ISO, then boots the Linux kernel and initramfs directly in QEMU and checks for init startup on the serial console. This verifies the Linux boot path, but it does not yet prove that the ISO's GRUB boot menu starts correctly. A downloadable preview is only considered ready after the workflow succeeds and its artifact is inspected. This is a minimal Linux boot milestone, not yet the graphical Bekroid desktop or a daily-use PC operating system.
 
 ## Download expectations
 
