@@ -12,7 +12,7 @@
         android:name="com.max2idea.android.qube.main.QubeApplication"
         android:label="Bekroid VM Edition"
         android:requestLegacyExternalStorage="false"
-        tools:replace="android:name,android:requestLegacyExternalStorage,android:label">
+        tools:replace="android:name,android:requestLegacyExternalStorage,android:label,android:icon,android:allowBackup,android:hardwareAccelerated,android:theme">
 
         <activity
             android:name="com.bekroid.android.vm.BekVmActivity"
