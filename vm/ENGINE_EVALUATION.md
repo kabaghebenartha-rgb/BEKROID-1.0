@@ -49,7 +49,7 @@ On stock Android without accessible KVM, x86_64 guests generally rely on softwar
 
 ## Current implementation status
 
-The Android app has a VM profile manager only: it saves profile settings and a selected document URI. It does not include QEMU, create virtual disks, run a guest process, or boot an ISO. The VM start action must remain unavailable until the engine is integrated and a guest boot is verified.
+The Android app has a VM profile manager only: it saves profile settings and a selected document URI. The readiness panel separately reports the Android 10+ app baseline, the candidate engine's Android 11+ requirement, 64-bit ABI, CPU count, RAM and whether /dev/kvm is accessible. It does not include QEMU, create virtual disks, run a guest process, or boot an ISO. The VM start action must remain unavailable until the engine is integrated and a guest boot is verified.
 
 ## Confirmed first test device: Pad Q17 Air
 
@@ -59,4 +59,4 @@ User-provided device screenshots confirm:
 - MediaTek MTK6750V, 8 × ARM Cortex-A53 up to 1.508 GHz.
 - 64-bit ARMv8-A; supported 64-bit ABI is `arm64-v8a` (also reports 32-bit ARM ABIs).
 
-This meets QubeVM's stated Android-version and ARM64 host baseline, but does not establish that QubeVM will build, run, or boot a guest on this tablet. The Cortex-A53 CPU is modest; software-emulated x86_64 guests may be slow. The screenshots do not establish KVM availability, so acceleration must be detected at runtime rather than assumed. Keep the base app's broader Android compatibility policy unchanged.
+This meets QubeVM's stated Android-version and ARM64 host baseline, but does not establish that QubeVM will build, run, or boot a guest on this tablet. The Cortex-A53 CPU is modest; software-emulated x86_64 guests may be slow. The screenshots do not establish KVM availability, so acceleration must be detected at runtime rather than assumed. Keep the base app's Android 10+ compatibility policy unchanged.
