@@ -1001,6 +1001,9 @@ class MainActivity : AppCompatActivity() {
                 DownloadManager.STATUS_FAILED
         ))
         var count = 0
+        var activeDownloads = 0
+        val liveRows = mutableListOf<Triple<Long, TextView, ProgressBar?>>()
+        val knownStatuses = mutableMapOf<Long, Int>()
         cursor?.use {
             val idCol = it.getColumnIndex(DownloadManager.COLUMN_ID)
             val titleCol = it.getColumnIndex(DownloadManager.COLUMN_TITLE)
@@ -1034,13 +1037,26 @@ class MainActivity : AppCompatActivity() {
                 } else if (downloaded >= 0L && status == DownloadManager.STATUS_RUNNING) {
                     "$state • ${formatBytes(downloaded)} downloaded"
                 } else state
-                row.addView(text(progressLabel, 11f, muted()))
-                if (status == DownloadManager.STATUS_RUNNING || status == DownloadManager.STATUS_PENDING) {
-                    val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                val statusView = text(progressLabel, 11f, muted())
+                row.addView(statusView)
+                val progressBar = if (status == DownloadManager.STATUS_RUNNING || status == DownloadManager.STATUS_PENDING ||
+                    status == DownloadManager.STATUS_PAUSED) {
+                    ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
                         isIndeterminate = total <= 0L
-                        if (total > 0L) { max = 100; progress = (downloaded * 100L / total).toInt().coerceIn(0, 100) }
+                        if (total > 0L) {
+                            max = 100
+                            progress = (downloaded * 100L / total).toInt().coerceIn(0, 100)
+                        }
+                    }.also { bar ->
+                        row.addView(bar, LinearLayout.LayoutParams(-1, dp(7)).apply { bottomMargin = dp(7) })
                     }
-                    row.addView(progress, LinearLayout.LayoutParams(-1, dp(7)).apply { bottomMargin = dp(7) })
+                } else null
+                if (id >= 0L) {
+                    knownStatuses[id] = status
+                    liveRows.add(Triple(id, statusView, progressBar))
+                }
+                if (status == DownloadManager.STATUS_RUNNING || status == DownloadManager.STATUS_PENDING) {
+                    activeDownloads++
                 }
                 val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 if (status == DownloadManager.STATUS_SUCCESSFUL && id >= 0L) {
@@ -1093,6 +1109,72 @@ class MainActivity : AppCompatActivity() {
         }
         if (count == 0) c.addView(text("No downloads yet. Start a download in Bek Browser and return here.", 14f, muted()))
         addAction(c, "Refresh downloads") { refreshWindow() }
+
+        // Keep progress current while this window is visible. Stop polling when it is
+        // closed or minimized, and rebuild the list when a transfer finishes or fails.
+        if (activeDownloads > 0 && liveRows.isNotEmpty()) {
+            val liveHandler = Handler(Looper.getMainLooper())
+            lateinit var liveUpdater: Runnable
+            liveUpdater = object : Runnable {
+                override fun run() {
+                    val window = c.parent?.parent as? View
+                    if (window == null || window.parent !== windowLayer) return
+                    val activeIds = liveRows.map { it.first }.toLongArray()
+                    if (activeIds.isEmpty()) return
+                    val liveCursor = manager.query(DownloadManager.Query().setFilterById(*activeIds))
+                    var terminalTransition = false
+                    liveCursor?.use { rows ->
+                        val idColumn = rows.getColumnIndex(DownloadManager.COLUMN_ID)
+                        val statusColumn = rows.getColumnIndex(DownloadManager.COLUMN_STATUS)
+                        val downloadedColumn = rows.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
+                        val totalColumn = rows.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+                        while (rows.moveToNext()) {
+                            val rowId = if (idColumn >= 0) rows.getLong(idColumn) else -1L
+                            val rowStatus = if (statusColumn >= 0) rows.getInt(statusColumn) else -1
+                            val downloadedBytes = if (downloadedColumn >= 0) rows.getLong(downloadedColumn) else -1L
+                            val totalBytes = if (totalColumn >= 0) rows.getLong(totalColumn) else -1L
+                            val oldStatus = knownStatuses[rowId]
+                            val stateText = when (rowStatus) {
+                                DownloadManager.STATUS_SUCCESSFUL -> "Completed"
+                                DownloadManager.STATUS_FAILED -> "Failed"
+                                DownloadManager.STATUS_RUNNING -> "Downloading"
+                                DownloadManager.STATUS_PAUSED -> "Paused"
+                                DownloadManager.STATUS_PENDING -> "Waiting"
+                                else -> "Unknown status"
+                            }
+                            val label = if (downloadedBytes >= 0L && totalBytes > 0L) {
+                                val percent = (downloadedBytes * 100L / totalBytes).coerceIn(0L, 100L)
+                                "$stateText • $percent% • \${formatBytes(downloadedBytes)} / \${formatBytes(totalBytes)}"
+                            } else if (downloadedBytes >= 0L &&
+                                (rowStatus == DownloadManager.STATUS_RUNNING || rowStatus == DownloadManager.STATUS_PAUSED)) {
+                                "$stateText • \${formatBytes(downloadedBytes)} downloaded"
+                            } else stateText
+                            liveRows.firstOrNull { it.first == rowId }?.let { (_, labelView, bar) ->
+                                labelView.text = label
+                                if (bar != null) {
+                                    bar.isIndeterminate = totalBytes <= 0L
+                                    if (totalBytes > 0L) {
+                                        bar.max = 100
+                                        bar.progress = (downloadedBytes * 100L / totalBytes).toInt().coerceIn(0, 100)
+                                    }
+                                }
+                            }
+                            if (oldStatus != null && oldStatus != rowStatus &&
+                                (rowStatus == DownloadManager.STATUS_SUCCESSFUL || rowStatus == DownloadManager.STATUS_FAILED)) {
+                                terminalTransition = true
+                            }
+                            knownStatuses[rowId] = rowStatus
+                        }
+                    }
+                    if (terminalTransition) {
+                        refreshWindow()
+                        return
+                    }
+                    liveHandler.postDelayed(this, 1000L)
+                }
+            }
+            liveHandler.postDelayed(liveUpdater, 1000L)
+        }
     }
 
     // One download path is shared by browser downloads, long-press actions and pasted links.
