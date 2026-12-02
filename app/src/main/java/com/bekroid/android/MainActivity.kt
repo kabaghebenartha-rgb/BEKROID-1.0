@@ -589,7 +589,27 @@ class MainActivity : AppCompatActivity() {
                 val appName = try { app.loadLabel(packageManager).toString() } catch (_: Exception) {
                     appPackage
                 }
-                addAction(results, "📱   $appName") {
+                val appRow = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(12), dp(9), dp(12), dp(9))
+                    background = shape(surface(), 13)
+                    isClickable = true
+                    isFocusable = true
+                }
+                val appIcon = ImageView(this).apply {
+                    try { setImageDrawable(app.loadIcon(packageManager)) } catch (_: Exception) { }
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                }
+                appRow.addView(appIcon, LinearLayout.LayoutParams(dp(38), dp(38)))
+                val appText = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(12), 0, 0, 0)
+                }
+                appText.addView(text(appName, 14f, textColor(), true))
+                appText.addView(text(appPackage, 10f, muted()))
+                appRow.addView(appText, LinearLayout.LayoutParams(0, -2, 1f))
+                appRow.setOnClickListener {
                     val appIntent = packageManager.getLaunchIntentForPackage(appPackage)
                     if (appIntent == null) {
                         Toast.makeText(this, "This app does not provide a launch screen", Toast.LENGTH_SHORT).show()
@@ -600,6 +620,9 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                 }
+                results.addView(appRow, LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = dp(7)
+                })
             }
         }
         renderInstalledApps("")
