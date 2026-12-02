@@ -75,8 +75,9 @@ jobs:
             cat qemu-boot.log
             exit "$qemu_status"
           fi
-          grep -E "Run /sbin/init as init process|Trying to run /sbin/init|Starting init:" qemu-boot.log
+          echo "===== x86_64 QEMU serial log ====="
           cat qemu-boot.log
+          grep -E "Run /sbin/init as init process|Trying to run /sbin/init|Starting init:" qemu-boot.log
 
       - name: Boot-test the complete ISO through GRUB in QEMU
         run: |
@@ -162,8 +163,9 @@ jobs:
             cat qemu-arm64-boot.log
             exit "$qemu_status"
           fi
-          grep -E "Run /sbin/init as init process|Trying to run /sbin/init|Starting init:" qemu-arm64-boot.log
+          echo "===== ARM64 QEMU serial log ====="
           cat qemu-arm64-boot.log
+          grep -E "Run /sbin/init as init process|Trying to run /sbin/init|Starting init:" qemu-arm64-boot.log
 
       - name: Package ARM64 guest preview
         run: |
