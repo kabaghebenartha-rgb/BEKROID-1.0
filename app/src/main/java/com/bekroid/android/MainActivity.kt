@@ -171,7 +171,7 @@ class MainActivity : AppCompatActivity() {
         val entry = openWindows[win] ?: return
         if (entry.minimized) {
             val state = win.tag as? Bundle
-            val params = state?.getParcelable<android.os.Parcelable>("layout")
+            val params = state?.getParcelable<FrameLayout.LayoutParams>("layout")
             if (params is FrameLayout.LayoutParams) win.layoutParams = FrameLayout.LayoutParams(params)
             win.x = state?.getFloat("x") ?: win.x
             win.y = state?.getFloat("y") ?: win.y
