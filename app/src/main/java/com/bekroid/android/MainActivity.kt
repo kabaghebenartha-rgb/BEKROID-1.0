@@ -1096,9 +1096,17 @@ class MainActivity : AppCompatActivity() {
                         setTextColor(textColor()); background = shape(Color.rgb(75, 85, 105), 9)
                         setPadding(dp(12), dp(8), dp(12), dp(8))
                         setOnClickListener {
-                            manager.remove(id)
-                            Toast.makeText(this@MainActivity, "Download removed", Toast.LENGTH_SHORT).show()
-                            refreshWindow()
+                            androidx.appcompat.app.AlertDialog.Builder(this@MainActivity)
+                                .setTitle("Remove download?")
+                                .setMessage("Remove \"$title\" from Bek Downloads? Android may also delete the downloaded file.")
+                                .setNegativeButton("Cancel", null)
+                                .setPositiveButton("Remove") { _, _ ->
+                                    val removed = manager.remove(id)
+                                    val message = if (removed > 0) "Download removed" else "Could not remove this download"
+                                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+                                    refreshWindow()
+                                }
+                                .show()
                         }
                     }
                     actions.addView(remove, LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(8) })
