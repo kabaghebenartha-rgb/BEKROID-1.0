@@ -25,7 +25,7 @@ The virtual-machine environment intended to manage guest operating systems and b
 - Architecture, engine evaluation and integration gates: `vm/` (see `vm/ENGINE_EVALUATION.md`).
 - Android includes a Bek VM profile screen for saving a machine name, CPU/RAM choices and a selected boot-image reference, plus host Android-version, 64-bit ABI and RAM checks.
 - The Android VM engine is not bundled or operational; the profile screen does not boot an ISO. Host readiness checks are informational and do not mean the device is supported.
-- The PC OS CI configures an x86_64 ISO using GRUB2 and smoke-tests Linux kernel/initramfs startup in QEMU over a serial console. The ISO's GRUB boot path still needs its own successful test.
+- The PC OS CI configures an x86_64 ISO using GRUB2 and smoke-tests both direct kernel/initramfs startup and full ISO startup through GRUB in QEMU over a serial console. The new full-ISO test still needs a passing workflow run before the boot path can be called verified.
 
 ## Four main development goals
 
