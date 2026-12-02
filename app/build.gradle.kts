@@ -11,9 +11,19 @@ android {
         applicationId = "com.bekroid.android"
         minSdk = 29
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.10.0"
+        versionCode = 11
+        versionName = "0.10.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // Explicitly include both APK signature schemes for broad Android
+    // PackageInstaller compatibility. Android 7+ verifies v2; v1 remains
+    // useful for older or non-standard package parsing paths.
+    signingConfigs {
+        getByName("debug") {
+            enableV1Signing = true
+            enableV2Signing = true
+        }
     }
 
     flavorDimensions += "engine"
@@ -37,6 +47,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = false
         }
