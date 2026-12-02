@@ -110,3 +110,68 @@ jobs:
           name: bekroid-pc-os-qemu-preview
           path: bekroid-pc-os-qemu-preview.tar.gz
           if-no-files-found: error
+
+  build-arm64:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out Bekroid
+        uses: actions/checkout@v4
+
+      - name: Install Buildroot and ARM64 QEMU host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential bc cpio file rsync unzip wget git python3 libncurses-dev qemu-system-arm
+
+      - name: Download stable Buildroot
+        run: |
+          git clone --depth 1 --branch 2026.08.2 https://gitlab.com/buildroot.org/buildroot.git buildroot
+
+      - name: Cache Buildroot downloads
+        uses: actions/cache@v4
+        with:
+          path: buildroot/dl
+          key: buildroot-2026.08.2-arm64-${{ runner.os }}
+          restore-keys: |
+            buildroot-2026.08.2-
+
+      - name: Configure Bekroid ARM64 virtual-machine guest
+        run: |
+          make -C buildroot qemu_aarch64_virt_defconfig
+          echo "BR2_ROOTFS_OVERLAY=\"$GITHUB_WORKSPACE/pc-os/overlay\"" >> buildroot/.config
+          echo "BR2_TARGET_ROOTFS_CPIO=y" >> buildroot/.config
+          make -C buildroot olddefconfig
+
+      - name: Build ARM64 Linux kernel and initramfs
+        run: |
+          make -C buildroot -j$(nproc)
+          test -s buildroot/output/images/Image
+          test -s buildroot/output/images/rootfs.cpio
+
+      - name: Boot-test Bekroid ARM64 guest in QEMU
+        run: |
+          set +e
+          timeout 60s qemu-system-aarch64 \
+            -machine virt -cpu cortex-a57 -m 512 \
+            -kernel buildroot/output/images/Image \
+            -initrd buildroot/output/images/rootfs.cpio \
+            -append "console=ttyAMA0,115200" \
+            -display none -serial file:qemu-arm64-boot.log -monitor none -no-reboot
+          qemu_status=$?
+          set -e
+          if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then
+            cat qemu-arm64-boot.log
+            exit "$qemu_status"
+          fi
+          grep -E "Run /sbin/init as init process|Trying to run /sbin/init|Starting init:" qemu-arm64-boot.log
+          cat qemu-arm64-boot.log
+
+      - name: Package ARM64 guest preview
+        run: |
+          tar -czf bekroid-pc-os-arm64-qemu-preview.tar.gz -C buildroot/output/images Image rootfs.cpio
+
+      - name: Upload ARM64 guest preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: bekroid-pc-os-arm64-qemu-preview
+          path: bekroid-pc-os-arm64-qemu-preview.tar.gz
+          if-no-files-found: error
