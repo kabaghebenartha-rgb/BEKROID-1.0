@@ -394,18 +394,32 @@ class MainActivity : AppCompatActivity() {
             text = "—"; textSize = 18f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             setOnClickListener { minimizeWindow(win, title) }
         }
+        var isMaximized = false
+        var previousParams: FrameLayout.LayoutParams? = null
+        var previousX = 0f
+        var previousY = 0f
         val maximize = TextView(this).apply {
             text = "□"; textSize = 17f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            contentDescription = "Maximize or restore window"
             setOnClickListener {
-                val lp = win.layoutParams as FrameLayout.LayoutParams
-                if (lp.width == -1) {
-                    lp.width = windowWidth; lp.height = windowHeight
-                    lp.gravity = Gravity.CENTER
+                if (!isMaximized) {
+                    previousParams = FrameLayout.LayoutParams(win.layoutParams as FrameLayout.LayoutParams)
+                    previousX = win.x
+                    previousY = win.y
+                    val fullScreenParams = FrameLayout.LayoutParams(-1, -1, Gravity.TOP).apply {
+                        setMargins(dp(5), dp(35), dp(5), dp(68))
+                    }
+                    win.layoutParams = fullScreenParams
+                    isMaximized = true
+                    text = "❐"
                 } else {
-                    lp.width = -1; lp.height = -1; lp.setMargins(dp(5), dp(35), dp(5), dp(68))
-                    lp.gravity = Gravity.TOP
+                    val restoreParams = previousParams
+                    if (restoreParams != null) win.layoutParams = FrameLayout.LayoutParams(restoreParams)
+                    win.x = previousX
+                    win.y = previousY
+                    isMaximized = false
+                    text = "□"
                 }
-                win.layoutParams = lp
             }
         }
         val close = TextView(this).apply {
