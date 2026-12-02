@@ -9,10 +9,10 @@ android {
 
     defaultConfig {
         applicationId = "com.bekroid.android"
-        minSdk = 29
+        minSdk = 30
         targetSdk = 35
-        versionCode = 11
-        versionName = "0.10.1"
+        versionCode = 12
+        versionName = "0.10.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -27,17 +27,11 @@ android {
     }
 
     flavorDimensions += "engine"
+    // One Android 11+ universal edition: desktop shell and QEMU VM engine in one APK.
     productFlavors {
-        create("standard") {
-            dimension = "engine"
-            minSdk = 29
-            buildConfigField("boolean", "HAS_VM_ENGINE", "false")
-        }
         create("vm") {
             dimension = "engine"
             minSdk = 30
-            applicationIdSuffix = ".vm"
-            versionNameSuffix = "-vm"
             buildConfigField("boolean", "HAS_VM_ENGINE", "true")
         }
     }
