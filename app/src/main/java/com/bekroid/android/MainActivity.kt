@@ -1144,10 +1144,10 @@ class MainActivity : AppCompatActivity() {
                             }
                             val label = if (downloadedBytes >= 0L && totalBytes > 0L) {
                                 val percent = (downloadedBytes * 100L / totalBytes).coerceIn(0L, 100L)
-                                "$stateText • $percent% • \${formatBytes(downloadedBytes)} / \${formatBytes(totalBytes)}"
+                                "$stateText • $percent% • ${formatBytes(downloadedBytes)} / ${formatBytes(totalBytes)}"
                             } else if (downloadedBytes >= 0L &&
                                 (rowStatus == DownloadManager.STATUS_RUNNING || rowStatus == DownloadManager.STATUS_PAUSED)) {
-                                "$stateText • \${formatBytes(downloadedBytes)} downloaded"
+                                "$stateText • ${formatBytes(downloadedBytes)} downloaded"
                             } else stateText
                             liveRows.firstOrNull { it.first == rowId }?.let { (_, labelView, bar) ->
                                 labelView.text = label
