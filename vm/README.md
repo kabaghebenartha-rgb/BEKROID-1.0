@@ -1,47 +1,55 @@
 # Bek VM — Architecture and Development Status
 
-Bek VM is the virtual-machine component of the unified Bekroid project. Its purpose is to create and manage guest computers and, eventually, run Bekroid PC OS from an ISO or disk image inside Bekroid Android.
+Bek VM is the virtual-machine component of the unified Bekroid project. Its purpose is to create and manage guest computers and run a compatible guest operating system inside Bekroid Android.
 
-## Intended user experience
+## Current integration
 
-- Create a virtual machine profile.
-- Choose a supported guest architecture and machine type.
-- Select an ISO or bootable disk image using Android's Storage Access Framework.
-- Configure virtual CPU count, RAM and virtual disk size within safe device limits.
-- Start, pause, resume and shut down a guest.
-- Keep each guest's virtual disk and settings in its own app-private directory.
-- Show clear compatibility, memory and storage warnings before starting.
+The development branch now contains an **experimental Android 11+ VM edition** based on QubeVM/QEMU.
 
-## Engine strategy
+- QubeVM source is pinned to commit `7723b0feaab3b24a62b0c2da6959ce02adbd8f86` (release 7.1.6).
+- The preparation script downloads the matching ARM64-host QubeVM release package and verifies its SHA-256 before extracting the native libraries.
+- The QubeVM Android library is compiled as a dependency only when the Gradle property `withQubeVm=true` is supplied.
+- A Bekroid activity subclasses QubeVM's VM manager activity and selects the AArch64 guest architecture for the first tablet test.
+- The VM product flavor requires Android 11/API 30. The standard Bekroid app remains Android 10/API 29 compatible.
+- The VM activity uses QubeVM's machine manager, QEMU service and QGE display path. It is not a link to a separate emulator app.
 
-QEMU is the reference system-emulation engine. It models a complete machine and can boot a guest operating system; its virtual disk formats and snapshot capabilities are documented upstream.
+The Android build workflow has two jobs: a standard edition and an experimental VM edition. A workflow success will prove the APKs compile and package. It will not prove the VM boots on the user's physical tablet.
 
-- Official QEMU overview: https://www.qemu.org/docs/master/about/
-- System emulation guide: https://www.qemu.org/docs/master/system/
-- Disk image and snapshot guide: https://www.qemu.org/docs/master/system/images.html
+## First device and guest target
 
-The PC OS pipeline now has two guest targets: an x86_64 ISO for conventional PC virtual machines and an ARM64 kernel/initramfs bundle for ARM64 VM experiments. On the user's ARM64 Android tablet, an ARM64 guest is the more appropriate first architecture to test; an x86_64 guest would require cross-architecture emulation and may be slow. An Android VM engine still requires a separately built and maintained Android-compatible native backend, Android NDK integration, lifecycle handling, storage permissions, and device testing. The desktop QEMU binary cannot simply be copied into an APK.
+The first device for testing is the Pad Q17 Air (Android 14, ARM64, 8 GB RAM, MTK6750V / Cortex-A53 CPU).
 
-## Android constraints
+- Start with a small ARM64 Linux guest, not Windows or a large x86_64 desktop.
+- Use conservative guest resources: begin with one virtual CPU and around 512 MB RAM, then adjust from device measurements.
+- Check KVM availability at runtime. If `/dev/kvm` is unavailable, QEMU uses software translation and may be slow.
+- The PC OS CI is being prepared to build an ARM64 Linux kernel/initramfs guest bundle. Boot that guest in QEMU before trying the larger x86_64 ISO.
+- The x86_64 ISO is intended for conventional PC virtual machines. Running it on the ARM tablet requires cross-architecture emulation and is not the first performance target.
 
-- Full x86_64 emulation on an ARM phone can be slow.
-- Hardware acceleration is device- and OS-dependent; it must be detected, not assumed.
-- RAM and battery use must be bounded.
-- VM storage must be isolated in app-private storage by default.
-- Guest networking must be explicitly configured and safely isolated.
-- A selected ISO is only boot media; selecting it does not mean it has booted.
+## Android compatibility
 
-## Security requirements
+- Standard Bekroid: Android 10+ (minSdk 29).
+- VM edition: Android 11+ (minSdk 30).
+- Android 10 devices must not be forced to install the VM flavor.
+- The QubeVM source uses an Application class, service, settings screens, native JNI bridge and display activities. The integration keeps those components in the optional VM flavor and does not replace the standard edition.
 
-- Never expose host physical disks or Android system partitions to a guest.
-- Never mount arbitrary host paths into a guest by default.
-- Validate selected image size and available storage before copying or launching.
-- Use read-only boot media where possible and separate writable virtual disks.
-- Provide force-stop and clean shutdown handling.
-- Make VM engine licensing and notices available in the app.
+## Storage and safety
 
-## Current status
+- Keep guest disks in Bekroid's app-private storage by default.
+- Select guest boot media through Android's document picker.
+- Do not grant all-files storage access by default; the VM flavor removes QubeVM's `MANAGE_EXTERNAL_STORAGE` request.
+- Do not expose host physical disks, Android system partitions or arbitrary host paths to a guest.
+- Validate image size and free storage before copying or running images.
+- Provide clean shutdown and force-stop handling before public release.
+- Do not enable bridged networking or external QMP access by default.
 
-**Profile manager foundation implemented in Bekroid Android.** The app now has a Bek VM entry in the desktop, Start menu and App Library. It can save a local VM profile (name, virtual CPU count and guest RAM choice) and select a boot-image file through Android's document picker. Its host-readiness panel reports the Android 10+ app baseline, candidate engine API requirement, 64-bit ABI, CPU count, RAM and whether `/dev/kvm` is accessible. The selected image is retained as a URI reference; it is not copied, mounted or executed.
+## Licensing
 
-**Not implemented yet:** Android QEMU/native backend, virtual disk creation, guest networking, pause/resume/shutdown service, and working ISO boot. The Start control is deliberately disabled so the profile screen cannot imply that an engine exists. The next phase is to get both desktop QEMU smoke tests passing, prioritize the ARM64 guest for the Android tablet, then evaluate a maintained Android-compatible QEMU port before integrating a native engine into the APK.
+QubeVM is GPL-3.0. The upstream source revision, release package checksum and license notes are documented in `THIRD_PARTY_NOTICES.md`. Before distributing the VM edition, include the required corresponding source and notices. The standard APK does not include the QubeVM library.
+
+## Status
+
+**Implemented in the development branch:** optional VM product flavor, pinned QubeVM source preparation, ARM64 native library extraction with checksum verification, app manifest integration, QubeVM manager activity and desktop entry-point connection.
+
+**Awaiting verification:** Android VM flavor compilation after manifest/theme integration, installation on the Pad Q17 Air, QEMU library loading, first ARM64 guest boot, display/input, clean shutdown, and persistent private virtual-disk behaviour.
+
+A successful compile alone is not a boot test. Keep the feature labelled experimental until those physical-device tests pass.

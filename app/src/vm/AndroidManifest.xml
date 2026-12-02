@@ -14,14 +14,18 @@
         android:icon="@drawable/bekroid_launcher"
         android:allowBackup="false"
         android:hardwareAccelerated="true"
-        android:theme="@style/AppTheme"
+        android:theme="@style/QubeAppTheme"
         android:requestLegacyExternalStorage="false"
         tools:replace="android:name,android:requestLegacyExternalStorage,android:label,android:icon,android:allowBackup,android:hardwareAccelerated,android:theme">
 
         <activity
+            android:name=".MainActivity"
+            android:theme="@style/AppTheme"
+            tools:replace="android:theme" />
+        <activity
             android:name="com.bekroid.android.vm.BekVmActivity"
             android:exported="false"
             android:label="Bek VM"
-            android:theme="@style/AppTheme.NoActionBar" />
+            android:theme="@style/QubeAppTheme.NoActionBar" />
     </application>
 </manifest>

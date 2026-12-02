@@ -41,6 +41,26 @@ if "compileSdk = 35" not in text or "minSdk = 30" not in text:
 path.write_text(text)
 PY
 
+# Keep QubeVM's Material 3 themes separate from Bekroid's desktop theme.
+# Without this rename, the application and library both define AppTheme,
+# which can silently substitute Bekroid's theme into QubeVM's own screens.
+python3 - "$LIB_DIR" <<'PY'
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+extensions = {".xml", ".java", ".kt", ".txt", ".properties"}
+for path in root.rglob("*"):
+    if not path.is_file() or path.suffix not in extensions:
+        continue
+    try:
+        source = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        continue
+    if "AppTheme" in source:
+        path.write_text(source.replace("AppTheme", "QubeAppTheme"), encoding="utf-8")
+PY
+
 curl --fail --location --retry 3 --retry-delay 2 "$QUBEVm_APK_URL" --output "$APK_PATH"
 echo "$QUBEVm_APK_SHA256  $APK_PATH" | sha256sum --check -
 
