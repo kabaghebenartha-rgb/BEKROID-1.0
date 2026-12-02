@@ -6,7 +6,7 @@ This spike is deliberately separate from the production Bekroid Android app. It 
 
 - Device class: Android 14 tablet, ARM64 (arm64-v8a), 8 GB RAM.
 - CPU class: MediaTek MTK6750V / Cortex-A53.
-- Android API baseline: preserve the app's current minSdk 23 unless an explicit compatibility decision is approved.
+- Android API baseline: preserve the app's Android 10+ minimum (API 29); the VM spike must not raise the base app's minimum SDK.
 - Do not assume KVM or hardware acceleration exists. Detect acceleration at runtime and report the result.
 - Expect x86_64 guest emulation to be slow on this ARM64 CPU; begin with a tiny Linux guest and conservative memory settings.
 
