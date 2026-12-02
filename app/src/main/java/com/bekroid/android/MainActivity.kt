@@ -923,39 +923,49 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showVmWindow() {
-        val c = makeWindow("Bek VM • Virtual Computer", 370, 520)
+        val c = makeWindow("Bek VM • Virtual Computer", 370, 540)
         c.addView(text("Bek VM", 22f, textColor(), true))
-        c.addView(text("Create a virtual-computer profile for a future Bekroid PC OS guest.", 12f, muted()))
+        c.addView(text("A virtual computer that can run a separate guest operating system.", 12f, muted()))
+
         val memoryInfo = android.app.ActivityManager.MemoryInfo()
         (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(memoryInfo)
         val host64Bit = android.os.Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()
         val hostRamGb = memoryInfo.totalMem / (1024.0 * 1024.0 * 1024.0)
         val freeRamGb = memoryInfo.availMem / (1024.0 * 1024.0 * 1024.0)
-        val android10Supported = android.os.Build.VERSION.SDK_INT >= 29
         val candidateApiSupported = android.os.Build.VERSION.SDK_INT >= 30
         val kvmDevice = File("/dev/kvm")
         val kvmAccessible = kvmDevice.exists() && kvmDevice.canRead() && kvmDevice.canWrite()
         val cpuCores = Runtime.getRuntime().availableProcessors()
-        c.addView(text("Host readiness check", 13f, muted(), true))
+        val vmEdition = BuildConfig.HAS_VM_ENGINE && candidateApiSupported
+
+        c.addView(text("This device", 13f, muted(), true))
         c.addView(text(
-            "Bekroid Android support: " + if (android10Supported) "Android 10+ • supported" else "Android 9 or older • unsupported",
-            12f, if (android10Supported) Color.rgb(110, 220, 160) else Color.rgb(255, 190, 90)
-        ))
-        c.addView(text(
-            "VM candidate API: " + if (candidateApiSupported) "Android 11+ requirement met" else "needs Android 11+",
-            12f, if (candidateApiSupported) textColor() else Color.rgb(255, 190, 90)
+            "Android: \${android.os.Build.VERSION.RELEASE} (API \${android.os.Build.VERSION.SDK_INT})",
+            12f, textColor()
         ))
         c.addView(text(
             "64-bit host ABI: " + if (host64Bit) android.os.Build.SUPPORTED_64_BIT_ABIS.first() else "not detected",
             12f, if (host64Bit) textColor() else Color.rgb(255, 190, 90)
         ))
-        c.addView(text("CPU cores reported: $cpuCores", 12f, muted()))
-        c.addView(text("RAM: " + String.format(Locale.getDefault(), "%.1f GB total • %.1f GB currently free", hostRamGb, freeRamGb), 12f, muted()))
+        c.addView(text("CPU cores: $cpuCores", 12f, muted()))
+        c.addView(text("RAM: " + String.format(Locale.getDefault(), "%.1f GB total • %.1f GB free now", hostRamGb, freeRamGb), 12f, muted()))
         c.addView(text(
-            "KVM acceleration: " + if (kvmAccessible) "device node accessible" else "not accessible / not detected",
+            "KVM hardware acceleration: " + if (kvmAccessible) "accessible" else "not accessible; software emulation will be used",
             12f, if (kvmAccessible) Color.rgb(110, 220, 160) else Color.rgb(255, 190, 90)
         ))
-        c.addView(text("KVM detection is informational. QEMU software emulation may still be possible, but can be slow. A real engine and guest boot test are still required.", 11f, muted()))
+
+        c.addView(text("Engine", 13f, muted(), true))
+        c.addView(text(
+            if (vmEdition) "QEMU engine included • experimental VM edition"
+            else "QEMU engine not included in this Android 10+ standard edition",
+            13f, if (vmEdition) Color.rgb(110, 220, 160) else Color.rgb(255, 190, 90), true
+        ))
+        c.addView(text(
+            if (vmEdition) "The VM manager opens in its own Bekroid screen. Create a guest profile there, choose an ARM64 guest for this tablet, and select its boot image."
+            else "The optional QEMU engine requires Android 11 or newer. The standard desktop stays compatible with Android 10.",
+            11f, muted()
+        ))
+
         val name = EditText(this).apply {
             setSingleLine(true)
             hint = "Virtual machine name"
@@ -965,53 +975,51 @@ class MainActivity : AppCompatActivity() {
             background = shape(surface(), 10)
             setPadding(dp(10), dp(8), dp(10), dp(8))
         }
-        c.addView(text("Machine name", 12f, muted()))
+        c.addView(text("Bekroid profile name", 12f, muted()))
         c.addView(name, LinearLayout.LayoutParams(-1, dp(46)).apply { bottomMargin = dp(10) })
 
-        c.addView(text("Virtual CPUs", 12f, muted()))
-        val cpu = styledSpinner(
-            listOf("1 CPU (recommended)", "2 CPUs"),
-            if (prefs.getInt("vm_cpu", 1) == 2) 1 else 0
-        )
-        c.addView(cpu, LinearLayout.LayoutParams(-1, dp(44)))
-
-        c.addView(text("Guest memory", 12f, muted()))
-        val memoryOptions = listOf("256 MB", "512 MB", "1024 MB")
-        val savedRam = prefs.getInt("vm_ram", 512)
-        val memory = styledSpinner(memoryOptions, memoryOptions.indexOf("${savedRam} MB").coerceAtLeast(0))
-        c.addView(memory, LinearLayout.LayoutParams(-1, dp(44)))
-
-        val imageUri = prefs.getString("vm_image_uri", null)
-        val imageLabel = text(
-            if (imageUri.isNullOrBlank()) "No boot image selected" else "A boot image is saved in this profile",
-            12f, muted()
-        )
-        c.addView(imageLabel)
-        addAction(c, "Choose Bekroid PC OS image / ISO") {
-            vmImagePicker.launch(arrayOf("*/*"))
-        }
-        addAction(c, "Save virtual machine profile") {
-            val ram = memory.selectedItem.toString().substringBefore(" ").toIntOrNull() ?: 512
+        c.addView(text("Suggested settings for the first test", 12f, muted()))
+        c.addView(text("Start with 1 virtual CPU and 512 MB guest RAM. Do not assign all your tablet's memory to the guest.", 11f, muted()))
+        addAction(c, "Save Bekroid VM profile") {
             prefs.edit()
                 .putString("vm_name", name.text.toString().ifBlank { "Bekroid PC" })
-                .putInt("vm_cpu", if (cpu.selectedItemPosition == 1) 2 else 1)
-                .putInt("vm_ram", ram)
+                .putInt("vm_cpu", 1)
+                .putInt("vm_ram", 512)
                 .apply()
-            Toast.makeText(this, "VM profile saved on this device", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Bekroid VM profile saved", Toast.LENGTH_SHORT).show()
         }
-        c.addView(text("Engine status", 12f, muted()))
-        c.addView(text("Not installed — this build cannot boot an ISO yet.", 14f, Color.rgb(255, 190, 90), true))
-        c.addView(text("Your selected image is only stored as a profile reference. It is not running and is not copied into a virtual disk.", 11f, muted()))
-        val start = TextView(this).apply {
-            text = "Start virtual machine (not available yet)"
+
+        val openVm = TextView(this).apply {
+            text = if (vmEdition) "Open QEMU virtual machine manager" else "VM engine is not in this edition"
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
-            background = shape(Color.rgb(90, 100, 115), 12)
+            background = shape(if (vmEdition) blue else Color.rgb(90, 100, 115), 12)
             setPadding(dp(10), dp(13), dp(10), dp(13))
-            isEnabled = false
+            isEnabled = vmEdition
+            alpha = if (vmEdition) 1f else 0.65f
+            setOnClickListener {
+                if (vmEdition) {
+                    try {
+                        startActivity(Intent().setClassName(
+                            packageName,
+                            "com.bekroid.android.vm.BekVmActivity"
+                        ))
+                    } catch (error: Exception) {
+                        Toast.makeText(this@MainActivity, "Bek VM could not open: \${error.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
         }
-        c.addView(start, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-        c.addView(text("Safety: Bek VM will use an isolated virtual disk when its engine is added. Never select Android system partitions or real device disks.", 10f, muted()))
+        c.addView(openVm, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+
+        c.addView(text(
+            "Important: opening the manager is not the same as booting Bekroid PC OS. You must create the guest, choose compatible boot media, then start it. Software emulation may be slow on this tablet.",
+            10f, muted()
+        ))
+        c.addView(text(
+            "Safety: VM disks stay in Bekroid's private storage by default. Never select Android system partitions or real device disks.",
+            10f, muted()
+        ))
     }
 
     private fun showStorageWindow() {
