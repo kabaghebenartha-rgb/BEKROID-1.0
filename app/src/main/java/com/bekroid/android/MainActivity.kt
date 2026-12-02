@@ -48,6 +48,10 @@ class MainActivity : AppCompatActivity() {
     private var selectedFile: Uri? = null
     private var fileTreeUri: Uri? = null
     private lateinit var taskbarStatus: TextView
+    private lateinit var taskbarApps: LinearLayout
+    private data class WindowEntry(val view: LinearLayout, val title: String, val button: TextView, var minimized: Boolean = false)
+    private val openWindows = linkedMapOf<View, WindowEntry>()
+    private var reduceMotion = false
     private val clockHandler = Handler(Looper.getMainLooper())
     private val clockUpdater = object : Runnable {
         override fun run() {
@@ -94,6 +98,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         dark = prefs.getBoolean("dark", true)
+        reduceMotion = prefs.getBoolean("reduce_motion", false)
         buildDesktop()
         applyImmersiveMode()
     }
@@ -127,6 +132,68 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+    private fun animateView(view: View, duration: Long = 190L) {
+        if (reduceMotion) return
+        view.animate().cancel()
+        view.alpha = 0f
+        view.translationY = dp(9).toFloat()
+        view.animate().alpha(1f).translationY(0f).setDuration(duration).start()
+    }
+
+    private fun appGlyph(title: String): String = when {
+        title.contains("Browser", true) -> "🌐"
+        title.contains("Download", true) -> "⬇"
+        title.contains("Files", true) -> "📁"
+        title.contains("Notes", true) -> "📝"
+        title.contains("Store", true) -> "▣"
+        title.contains("Library", true) -> "▦"
+        title.contains("Calculator", true) -> "🧮"
+        title.contains("Settings", true) -> "⚙"
+        title.contains("Storage", true) -> "▤"
+        title.contains("VM", true) -> "▥"
+        title.contains("YouTube", true) -> "▶"
+        else -> "▣"
+    }
+
+    private fun refreshTaskbarStates(active: View? = null) {
+        openWindows.values.forEach { entry ->
+            entry.button.alpha = if (entry.minimized) 0.68f else 1f
+            entry.button.background = shape(
+                if (entry.view === active) Color.argb(220, 45, 125, 235)
+                else Color.argb(80, 255, 255, 255), 11
+            )
+            entry.button.text = appGlyph(entry.title) + if (entry.minimized) " ·" else ""
+        }
+    }
+
+    private fun restoreWindow(win: View) {
+        val entry = openWindows[win] ?: return
+        if (entry.minimized) {
+            val state = win.tag as? Bundle
+            val params = state?.getParcelable<android.os.Parcelable>("layout")
+            if (params is FrameLayout.LayoutParams) win.layoutParams = FrameLayout.LayoutParams(params)
+            win.x = state?.getFloat("x") ?: win.x
+            win.y = state?.getFloat("y") ?: win.y
+            windowLayer.addView(win)
+            entry.minimized = false
+            animateView(win, 150L)
+        }
+        win.bringToFront()
+        refreshTaskbarStates(win)
+    }
+
+    private fun closeWindow(win: View) {
+        val entry = openWindows.remove(win)
+        val finish = {
+            windowLayer.removeView(win)
+            entry?.let { taskbarApps.removeView(it.button) }
+            refreshTaskbarStates()
+        }
+        if (reduceMotion) finish()
+        else win.animate().alpha(0f).scaleX(0.96f).scaleY(0.96f).setDuration(130L)
+            .withEndAction { finish() }.start()
+    }
     private fun surface() = if (dark) Color.rgb(25, 42, 68) else Color.WHITE
     private fun textColor() = if (dark) Color.WHITE else Color.rgb(20, 35, 56)
     private fun muted() = if (dark) Color.rgb(185, 202, 226) else Color.rgb(90, 105, 125)
@@ -217,7 +284,13 @@ class MainActivity : AppCompatActivity() {
                 elevation = dp(3).toFloat()
                 addView(text(icon, 27f, Color.WHITE), LinearLayout.LayoutParams(-2, dp(38)))
                 addView(text(name, 10.5f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
-                setOnClickListener { launch(action) }
+                setOnClickListener {
+                    if (reduceMotion) launch(action)
+                    else animate().scaleX(0.94f).scaleY(0.94f).setDuration(70L).withEndAction {
+                        animate().scaleX(1f).scaleY(1f).setDuration(90L).start()
+                        launch(action)
+                    }.start()
+                }
                 setOnLongClickListener { view ->
                     view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
                     val dragData = ClipData.newPlainText("Bekroid shortcut", name)
@@ -286,7 +359,17 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL; background = shape(Color.rgb(39, 57, 83), 16)
             setOnClickListener { toggleStart() }
         }
-        taskbar.addView(search, LinearLayout.LayoutParams(0, dp(42), 1f).apply { leftMargin = dp(8); rightMargin = dp(8) })
+        taskbar.addView(search, LinearLayout.LayoutParams(dp(118), dp(42)).apply { leftMargin = dp(8); rightMargin = dp(6) })
+        val appScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
+        taskbarApps = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        appScroll.addView(taskbarApps, HorizontalScrollView.LayoutParams(-2, -1))
+        taskbar.addView(appScroll, LinearLayout.LayoutParams(0, dp(46), 1f))
         taskbarStatus = TextView(this).apply {
             text = "◉  ▰\n" + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
             textSize = 10f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
@@ -297,12 +380,24 @@ class MainActivity : AppCompatActivity() {
             setMargins(dp(10), 0, dp(10), dp(10))
         })
         setContentView(root)
+        if (!reduceMotion) {
+            desktop.alpha = 0f
+            desktop.animate().alpha(1f).setDuration(380L).start()
+            taskbar.translationY = dp(16).toFloat()
+            taskbar.animate().translationY(0f).setDuration(280L).start()
+        }
         window.statusBarColor = navy
         window.navigationBarColor = navy
     }
 
     private fun toggleStart() {
-        startPanel?.let { root.removeView(it); startPanel = null; return }
+        startPanel?.let { panel ->
+            startPanel = null
+            if (reduceMotion) root.removeView(panel)
+            else panel.animate().alpha(0f).translationY(dp(10).toFloat()).setDuration(120L)
+                .withEndAction { root.removeView(panel) }.start()
+            return
+        }
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(17), dp(16), dp(17), dp(14))
@@ -426,6 +521,7 @@ class MainActivity : AppCompatActivity() {
             setMargins(dp(12), 0, dp(12), dp(76))
         })
         panel.bringToFront()
+        animateView(panel, 170L)
     }
 
     private fun launch(id: String) {
@@ -514,7 +610,7 @@ class MainActivity : AppCompatActivity() {
         }
         val close = TextView(this).apply {
             text = "×"; textSize = 23f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-            setOnClickListener { windowLayer.removeView(win) }
+            setOnClickListener { closeWindow(win) }
         }
         listOf(minimize, maximize, close).forEach { bar.addView(it, LinearLayout.LayoutParams(dp(35), dp(38))) }
         bar.setOnTouchListener { _, event ->
@@ -522,6 +618,7 @@ class MainActivity : AppCompatActivity() {
                 MotionEvent.ACTION_DOWN -> {
                     win.tag = floatArrayOf(event.rawX, event.rawY, win.x, win.y)
                     win.bringToFront()
+                    refreshTaskbarStates(win)
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -548,35 +645,42 @@ class MainActivity : AppCompatActivity() {
         val lp = FrameLayout.LayoutParams(windowWidth, windowHeight, Gravity.CENTER).apply { topMargin = dp(10) }
         windowLayer.addView(win, lp)
         win.bringToFront()
+        val taskButton = TextView(this).apply {
+            text = appGlyph(title)
+            textSize = 18f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            contentDescription = "$title taskbar window"
+            background = shape(Color.argb(80, 255, 255, 255), 11)
+            setOnClickListener {
+                val entry = openWindows[win] ?: return@setOnClickListener
+                if (entry.minimized) restoreWindow(win)
+                else if (windowLayer.indexOfChild(win) == windowLayer.childCount - 1) minimizeWindow(win, title)
+                else { win.bringToFront(); refreshTaskbarStates(win) }
+            }
+        }
+        taskbarApps.addView(taskButton, LinearLayout.LayoutParams(dp(42), dp(40)).apply {
+            leftMargin = dp(3); rightMargin = dp(3)
+        })
+        openWindows[win] = WindowEntry(win, title, taskButton)
+        animateView(win, 180L)
+        refreshTaskbarStates(win)
         return content
     }
 
-    // Minimizing hides a window without destroying its content or WebView state.
+    // Minimize keeps the actual window and its WebView/content alive.
     private fun minimizeWindow(win: View, title: String) {
-        val savedParams = FrameLayout.LayoutParams(win.layoutParams as FrameLayout.LayoutParams)
-        val savedX = win.x
-        val savedY = win.y
-        windowLayer.removeView(win)
-
-        val restoreChip = TextView(this).apply {
-            text = "↗  $title"
-            textSize = 12f
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            background = shape(Color.rgb(24, 55, 92), 16)
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            elevation = dp(16).toFloat()
-            setOnClickListener {
-                root.removeView(this)
-                windowLayer.addView(win, savedParams)
-                win.x = savedX
-                win.y = savedY
-                win.bringToFront()
-            }
+        val entry = openWindows[win] ?: return
+        win.tag = Bundle().apply {
+            putParcelable("layout", FrameLayout.LayoutParams(win.layoutParams as FrameLayout.LayoutParams))
+            putFloat("x", win.x)
+            putFloat("y", win.y)
         }
-        root.addView(restoreChip, FrameLayout.LayoutParams(-2, dp(42), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-            topMargin = dp(42)
-        })
+        entry.minimized = true
+        val remove = { windowLayer.removeView(win); refreshTaskbarStates() }
+        if (reduceMotion) remove()
+        else win.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f).setDuration(130L)
+            .withEndAction { remove() }.start()
     }
 
     private fun addAction(parent: LinearLayout, title: String, action: () -> Unit) {
@@ -794,6 +898,19 @@ class MainActivity : AppCompatActivity() {
             }
         }
         c.addView(sw)
+        val motionSwitch = Switch(this).apply {
+            text = "Reduce animations"
+            setTextColor(textColor())
+            isChecked = reduceMotion
+            setOnCheckedChangeListener { _, checked ->
+                reduceMotion = checked
+                prefs.edit().putBoolean("reduce_motion", checked).apply()
+                Toast.makeText(this@MainActivity,
+                    if (checked) "Reduced animations enabled" else "Full animations enabled",
+                    Toast.LENGTH_SHORT).show()
+            }
+        }
+        c.addView(motionSwitch)
         c.addView(text("Network: " + networkName(), 14f, textColor()))
         addAction(c, "Open Wi-Fi settings") { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) }
         addAction(c, "Open Android network settings") { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }
@@ -1375,7 +1492,9 @@ class MainActivity : AppCompatActivity() {
                                     bar.isIndeterminate = totalBytes <= 0L
                                     if (totalBytes > 0L) {
                                         bar.max = 100
-                                        bar.progress = (downloadedBytes * 100L / totalBytes).toInt().coerceIn(0, 100)
+                                        val nextProgress = (downloadedBytes * 100L / totalBytes).toInt().coerceIn(0, 100)
+                                    if (!reduceMotion && android.os.Build.VERSION.SDK_INT >= 24) bar.setProgress(nextProgress, true)
+                                    else bar.progress = nextProgress
                                     }
                                 }
                             }
