@@ -16,6 +16,26 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    flavorDimensions += "engine"
+    productFlavors {
+        create("standard") {
+            dimension = "engine"
+            minSdk = 29
+            buildConfigField("boolean", "HAS_VM_ENGINE", "false")
+        }
+        create("vm") {
+            dimension = "engine"
+            minSdk = 30
+            applicationIdSuffix = ".vm"
+            versionNameSuffix = "-vm"
+            buildConfigField("boolean", "HAS_VM_ENGINE", "true")
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -32,6 +52,9 @@ android {
 }
 
 dependencies {
+    if (providers.gradleProperty("withQubeVm").orNull == "true") {
+        add("vmImplementation", project(":qube-android-lib"))
+    }
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.appcompat:appcompat:1.7.0")
