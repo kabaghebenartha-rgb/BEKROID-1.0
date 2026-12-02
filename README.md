@@ -50,6 +50,10 @@ The Android, PC and VM components cannot all use one identical binary: Android A
 - PC OS preview: open **Actions**, choose a successful **Build Bekroid PC OS preview** run, and download its `bekroid-pc-os-qemu-preview` artifact.
 - Artifacts are test builds, not production releases. Check each run's status before installing or testing.
 
+## Android compatibility
+
+Bekroid Android supports Android 10 (API 29) and newer. The app module minimum SDK is API 29; the target SDK remains separately configured for current Android platform behaviour. Features that need Android 11/API 30 or newer must be capability-gated so they do not prevent the base app from installing or working on Android 10. The current QubeVM candidate declares API 30 as its minimum and therefore cannot be added as a required dependency of the Android 10 base app. VM integration must use a separately isolated compatible backend or an optional Android 11+ companion/edition, while the main Bekroid desktop, downloads and files features remain available on Android 10+.
+
 ## Safety and compatibility
 
 - Never write a PC OS image to an Android phone partition.
