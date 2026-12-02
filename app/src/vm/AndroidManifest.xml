@@ -11,6 +11,10 @@
     <application
         android:name="com.max2idea.android.qube.main.QubeApplication"
         android:label="Bekroid VM Edition"
+        android:icon="@drawable/bekroid_launcher"
+        android:allowBackup="false"
+        android:hardwareAccelerated="true"
+        android:theme="@style/AppTheme"
         android:requestLegacyExternalStorage="false"
         tools:replace="android:name,android:requestLegacyExternalStorage,android:label,android:icon,android:allowBackup,android:hardwareAccelerated,android:theme">
 
