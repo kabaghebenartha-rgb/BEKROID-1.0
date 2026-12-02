@@ -5,7 +5,7 @@ Bekroid is one project with three connected environments. They share a visual id
 ## The three environments
 
 ### 1. Bekroid Android
-A desktop-style Android application (APK) that runs on top of Android. It provides a Bekroid desktop, taskbar, Start menu, internal app windows, a WebView browser, notes, calculator, downloads list, settings, and a Storage Access Framework folder browser with create-folder and long-press rename/delete actions.
+A desktop-style Android application (APK) that runs on top of Android. It provides a Bekroid desktop, taskbar, Start menu, internal app windows, a WebView browser, notes, calculator, downloads list, settings, a Storage Access Framework folder browser with create-folder and long-press rename/delete actions, and an App Library that discovers launchable Android apps without requesting broad package-list access. Third-party Android apps still open as separate Android activities rather than being embedded in Bekroid windows.
 
 - Source: `app/`
 - Build: GitHub Actions workflow **Build Bekroid Android APK**
