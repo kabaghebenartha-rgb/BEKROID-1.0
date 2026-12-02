@@ -304,32 +304,122 @@ class MainActivity : AppCompatActivity() {
     private fun toggleStart() {
         startPanel?.let { root.removeView(it); startPanel = null; return }
         val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(dp(17), dp(16), dp(17), dp(14))
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(17), dp(16), dp(17), dp(14))
             background = shape(if (dark) Color.rgb(20, 37, 63) else Color.rgb(245, 249, 255), 24)
             elevation = dp(18).toFloat()
         }
         panel.addView(text("Start", 22f, textColor(), true))
-        panel.addView(text("Pinned applications", 12f, muted()))
-        val names = listOf("Bek Files" to "files", "Bek Browser" to "browser",
-            "Bek Notes" to "notes", "Calculator" to "calculator", "Downloads" to "downloads",
-            "Bek Store" to "store", "Google" to "google", "YouTube" to "youtube",
-            "Chrome" to "chrome", "Play Store" to "playstore", "Settings" to "settings", "Storage" to "storage", "Bek VM" to "vm")
-        names.chunked(3).forEach { group ->
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-            group.forEach { (name, action) ->
-                val b = TextView(this).apply {
-                    text = name; gravity = Gravity.CENTER; textSize = 11f
-                    setTextColor(textColor()); background = shape(surface(), 12)
-                    setPadding(dp(5), dp(12), dp(5), dp(12))
-                    setOnClickListener { root.removeView(panel); startPanel = null; launch(action) }
-                }
-                row.addView(b, LinearLayout.LayoutParams(0, dp(54), 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) })
-            }
-            panel.addView(row)
+        panel.addView(text("Search and open applications", 12f, muted()))
+
+        val search = SearchView(this).apply {
+            queryHint = "Search Bekroid and installed apps"
+            isIconified = false
+            isSubmitButtonEnabled = false
+            setBackgroundColor(surface())
         }
+        panel.addView(search, LinearLayout.LayoutParams(-1, dp(48)).apply {
+            topMargin = dp(9)
+            bottomMargin = dp(8)
+        })
+
+        val builtInApps = listOf(
+            "Bek Files" to "files", "Bek Browser" to "browser",
+            "Bek Notes" to "notes", "Calculator" to "calculator",
+            "Downloads" to "downloads", "Bek Store" to "store",
+            "App Library" to "apps", "Settings" to "settings",
+            "Storage" to "storage", "Bek VM" to "vm",
+            "Google" to "google", "YouTube" to "youtube",
+            "Chrome" to "chrome", "Play Store" to "playstore"
+        )
+        val excludedPackages = setOf(
+            packageName, "com.android.chrome", "com.google.android.youtube",
+            "com.google.android.googlequicksearchbox", "com.android.vending"
+        )
+        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val installedApps = try {
+            packageManager.queryIntentActivities(launcherIntent, 0)
+                .distinctBy { it.activityInfo.packageName }
+                .filter { it.activityInfo.packageName !in excludedPackages }
+                .sortedBy { it.loadLabel(packageManager).toString().lowercase(Locale.ROOT) }
+        } catch (_: Exception) {
+            emptyList()
+        }
+
+        val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val resultsScroll = ScrollView(this).apply { addView(results) }
+        panel.addView(resultsScroll, LinearLayout.LayoutParams(-1, dp(300)))
+
+        fun renderStartResults(query: String) {
+            results.removeAllViews()
+            val term = query.trim()
+            val builtInMatches = builtInApps.filter { it.first.contains(term, true) }
+            val installedMatches = installedApps.filter { app ->
+                val label = try { app.loadLabel(packageManager).toString() } catch (_: Exception) {
+                    app.activityInfo.packageName
+                }
+                label.contains(term, true) || app.activityInfo.packageName.contains(term, true)
+            }
+
+            if (builtInMatches.isEmpty() && installedMatches.isEmpty()) {
+                results.addView(text("No matching applications found.", 12f, muted()))
+                return
+            }
+
+            if (builtInMatches.isNotEmpty()) {
+                results.addView(text("Bekroid applications", 12f, muted(), true))
+                builtInMatches.forEach { (name, action) ->
+                    addAction(results, "▣   $name") {
+                        root.removeView(panel)
+                        startPanel = null
+                        launch(action)
+                    }
+                }
+            }
+            if (installedMatches.isNotEmpty()) {
+                results.addView(text("Installed Android applications", 12f, muted(), true).apply {
+                    setPadding(0, dp(10), 0, dp(3))
+                })
+                installedMatches.forEach { app ->
+                    val appPackage = app.activityInfo.packageName
+                    val appName = try { app.loadLabel(packageManager).toString() } catch (_: Exception) {
+                        appPackage
+                    }
+                    addAction(results, "📱   $appName") {
+                        root.removeView(panel)
+                        startPanel = null
+                        val intent = packageManager.getLaunchIntentForPackage(appPackage)
+                        if (intent != null) {
+                            try { startActivity(intent) } catch (_: Exception) {
+                                Toast.makeText(this, "Android could not open $appName", Toast.LENGTH_SHORT).show()
+                            }
+                        } else {
+                            Toast.makeText(this, "This app does not provide a launch screen", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }
+        }
+        renderStartResults("")
+        search.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+            override fun onQueryTextSubmit(query: String?): Boolean {
+                renderStartResults(query.orEmpty())
+                search.clearFocus()
+                return true
+            }
+            override fun onQueryTextChange(newText: String?): Boolean {
+                renderStartResults(newText.orEmpty())
+                return true
+            }
+        })
+
         panel.addView(text("Power  •  Android settings", 12f, muted()).apply {
             setPadding(dp(5), dp(10), dp(5), dp(5))
-            setOnClickListener { openAndroidSettings() }
+            setOnClickListener {
+                root.removeView(panel)
+                startPanel = null
+                openAndroidSettings()
+            }
         })
         startPanel = panel
         root.addView(panel, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply {
