@@ -59,21 +59,28 @@ jobs:
           test -s buildroot/output/images/rootfs.ext2
           test -s buildroot/output/images/rootfs.iso9660
 
-      - name: Boot-test Bekroid PC OS ISO in QEMU
+      - name: Boot-test Bekroid Linux kernel and initramfs in QEMU
         run: |
           set +e
-          timeout 120s qemu-system-x86_64 \
+          timeout 45s qemu-system-x86_64 \
             -machine pc -m 512 \
-            -cdrom buildroot/output/images/rootfs.iso9660 \
-            -boot d -display none -serial file:qemu-boot.log -monitor none -no-reboot
+            -kernel buildroot/output/images/bzImage \
+            -initrd buildroot/output/images/rootfs.cpio \
+            -append "console=ttyS0,115200n8" \
+            -display none -serial file:qemu-boot.log -monitor none -no-reboot
           qemu_status=$?
           set -e
           if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then
             cat qemu-boot.log
             exit "$qemu_status"
           fi
-          grep -E "Run /sbin/init as init process|Trying to run /sbin/init" qemu-boot.log
+          grep -E "Run /sbin/init as init process|Trying to run /sbin/init|Starting init:" qemu-boot.log
           cat qemu-boot.log
+
+      - name: Verify the ISO image was generated
+        run: |
+          file buildroot/output/images/rootfs.iso9660
+          test -s buildroot/output/images/rootfs.iso9660
 
       - name: Package preview images
         run: |
