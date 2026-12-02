@@ -20,7 +20,7 @@ QEMU is the reference system-emulation engine. It models a complete machine and 
 - System emulation guide: https://www.qemu.org/docs/master/system/
 - Disk image and snapshot guide: https://www.qemu.org/docs/master/system/images.html
 
-The first reliable development target is QEMU on a desktop/Linux host for PC OS testing. An Android VM engine requires a separately built and maintained Android-compatible native backend, Android NDK integration, CPU-architecture support, lifecycle handling, storage permissions, and device testing. The desktop QEMU binary cannot simply be copied into an APK.
+The PC OS pipeline now has two guest targets: an x86_64 ISO for conventional PC virtual machines and an ARM64 kernel/initramfs bundle for ARM64 VM experiments. On the user's ARM64 Android tablet, an ARM64 guest is the more appropriate first architecture to test; an x86_64 guest would require cross-architecture emulation and may be slow. An Android VM engine still requires a separately built and maintained Android-compatible native backend, Android NDK integration, lifecycle handling, storage permissions, and device testing. The desktop QEMU binary cannot simply be copied into an APK.
 
 ## Android constraints
 
@@ -44,4 +44,4 @@ The first reliable development target is QEMU on a desktop/Linux host for PC OS 
 
 **Profile manager foundation implemented in Bekroid Android.** The app now has a Bek VM entry in the desktop, Start menu and App Library. It can save a local VM profile (name, virtual CPU count and guest RAM choice) and select a boot-image file through Android's document picker. Its host-readiness panel reports the Android 10+ app baseline, candidate engine API requirement, 64-bit ABI, CPU count, RAM and whether `/dev/kvm` is accessible. The selected image is retained as a URI reference; it is not copied, mounted or executed.
 
-**Not implemented yet:** Android QEMU/native backend, virtual disk creation, guest networking, pause/resume/shutdown service, and working ISO boot. The Start control is deliberately disabled so the profile screen cannot imply that an engine exists. The next phase is to get the PC OS boot smoke test passing in desktop QEMU, then evaluate a maintained Android-compatible QEMU port before integrating a native engine into the APK.
+**Not implemented yet:** Android QEMU/native backend, virtual disk creation, guest networking, pause/resume/shutdown service, and working ISO boot. The Start control is deliberately disabled so the profile screen cannot imply that an engine exists. The next phase is to get both desktop QEMU smoke tests passing, prioritize the ARM64 guest for the Android tablet, then evaluate a maintained Android-compatible QEMU port before integrating a native engine into the APK.
