@@ -62,6 +62,26 @@ The Android, PC and VM components cannot all use one identical binary: Android A
 - Bek Store is a curated launcher for official Google Play listings, not an independent app marketplace. YouTube videos must use YouTube's own offline feature where available; Bekroid does not extract videos into MP4 files.
 - Do not assume Windows desktop programs run on Bekroid Android or Bekroid PC OS. Compatibility needs a suitable runtime and testing.
 
+## Optional Firebase integration
+
+Firebase is a cloud service used by the Android app through SDK libraries; it is not an APK that must be installed on the tablet.
+
+Current status:
+- Firebase is not connected to the Android app yet.
+- The Android Gradle project currently has no Firebase SDK or Google Services Gradle plugin configured.
+- No Firebase project configuration file is present in the repository.
+- Bekroid continues to work without Firebase.
+
+Safe integration sequence:
+1. Create a Firebase project for Bekroid in the Firebase Console using an account authorised by the project owner.
+2. Register the Android app using the exact application ID: `com.bekroid.android`.
+3. Download the generated `google-services.json` configuration file and place it in the Android app module at `app/google-services.json`.
+4. Add only the Firebase SDK features that Bekroid actually needs, starting with Authentication or Firestore only if there is a clear feature requirement.
+5. Configure strict database and storage security rules before enabling cloud data.
+6. Test on a development build and keep Firebase optional until sign-in, offline behaviour, error handling and security rules are verified.
+
+Do not commit private service-account keys, admin SDK credentials, or other server secrets. Do not enable paid billing or public database access just to make the first connection work. A Firebase configuration file is project-specific and must come from the owner's Firebase Console; it must never be invented.
+
 ## Development principles
 
 1. Keep builds reproducible and pin toolchain versions.
