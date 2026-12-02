@@ -1,4 +1,4 @@
-name: Build Bekroid Android APK
+name: Build Bekroid Android editions
 
 on:
   push:
@@ -10,16 +10,16 @@ on:
 permissions:
   contents: read
 
-# A push and its pull-request event can otherwise build the same branch twice.
 concurrency:
   group: bekroid-android-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
-  build:
+  build-standard:
+    name: Build Android 10+ standard edition
     runs-on: ubuntu-latest
     steps:
-      - name: Check out source
+      - name: Check out Bekroid
         uses: actions/checkout@v4
 
       - name: Set up Java 17
@@ -40,12 +40,60 @@ jobs:
       - name: Install Android SDK 35
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Build debug APK
-        run: gradle assembleDebug
+      - name: Build Android 10+ standard APK
+        run: gradle :app:assembleStandardDebug
 
-      - name: Upload APK artifact
+      - name: Upload standard APK
         uses: actions/upload-artifact@v4
         with:
-          name: bekroid-android-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: bekroid-android-standard-debug-apk
+          path: app/build/outputs/apk/standard/debug/app-standard-debug.apk
+          if-no-files-found: error
+
+  build-vm:
+    name: Build experimental QEMU VM edition (Android 11+)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out Bekroid
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          accept-android-sdk-licenses: true
+
+      - name: Install Android SDK 35
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Prepare pinned QubeVM source and ARM64 native libraries
+        run: bash vm/prepare-qubevm.sh
+
+      - name: Build Bekroid VM edition
+        run: gradle -PwithQubeVm=true :app:assembleVmDebug
+
+      - name: Upload experimental VM APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: bekroid-android-vm-experimental-debug-apk
+          path: app/build/outputs/apk/vm/debug/app-vm-debug.apk
+          if-no-files-found: error
+
+      - name: Upload VM source and license notes
+        uses: actions/upload-artifact@v4
+        with:
+          name: bekroid-vm-source-notices
+          path: |
+            vm/THIRD_PARTY_NOTICES.md
+            app/src/vm/assets/QubeVM-GPL-3.0.txt
+            app/src/vm/assets/QubeVM-VERSION.txt
           if-no-files-found: error
