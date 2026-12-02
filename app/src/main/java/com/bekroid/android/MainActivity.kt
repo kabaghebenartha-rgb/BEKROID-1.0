@@ -521,14 +521,55 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    @Suppress("DEPRECATION")
     private fun showAppsWindow() {
-        val c = makeWindow("Bekroid • App Library", 360, 500)
-        c.addView(text("Your applications", 21f, textColor(), true))
+        val c = makeWindow("Bekroid • App Library", 360, 560)
+        c.addView(text("Your Bekroid applications", 21f, textColor(), true))
         listOf("Bek Files" to "files", "Bek Browser" to "browser", "Bek Notes" to "notes",
             "Calculator" to "calculator", "Downloads" to "downloads", "Bek Store" to "store",
             "Google" to "google", "YouTube" to "youtube", "Chrome" to "chrome", "Play Store" to "playstore",
             "Settings" to "settings", "Storage" to "storage", "Bek VM" to "vm").forEach { (name, id) ->
             addAction(c, "▣   $name") { launch(id) }
+        }
+
+        c.addView(text("Installed Android apps", 17f, textColor(), true).apply {
+            setPadding(0, dp(12), 0, dp(3))
+        })
+        c.addView(text(
+            "These apps are discovered from their launcher entries. Android opens them as separate app activities; arbitrary Android apps cannot be embedded inside Bekroid windows.",
+            11f, muted()
+        ))
+        val bekroidPackages = setOf(
+            packageName, "com.android.chrome", "com.google.android.youtube",
+            "com.google.android.googlequicksearchbox", "com.android.vending"
+        )
+        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val installedApps = try {
+            packageManager.queryIntentActivities(launcherIntent, 0)
+                .distinctBy { it.activityInfo.packageName }
+                .filter { it.activityInfo.packageName !in bekroidPackages }
+                .sortedBy { it.loadLabel(packageManager).toString().lowercase(Locale.ROOT) }
+        } catch (_: Exception) {
+            emptyList()
+        }
+        if (installedApps.isEmpty()) {
+            c.addView(text("No additional launchable apps were found.", 12f, muted()))
+        } else {
+            installedApps.forEach { app ->
+                val appPackage = app.activityInfo.packageName
+                val appName = try { app.loadLabel(packageManager).toString() } catch (_: Exception) { appPackage }
+                addAction(c, "📱   $appName") {
+                    val appIntent = packageManager.getLaunchIntentForPackage(appPackage)
+                    if (appIntent == null) {
+                        Toast.makeText(this, "This app does not provide a launch screen", Toast.LENGTH_SHORT).show()
+                    } else {
+                        try { startActivity(appIntent) }
+                        catch (_: Exception) {
+                            Toast.makeText(this, "Android could not open $appName", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+            }
         }
     }
 
