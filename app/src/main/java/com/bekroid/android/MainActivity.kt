@@ -33,6 +33,7 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 import java.net.URLConnection
+import java.io.File
 import kotlin.math.max
 
 class MainActivity : AppCompatActivity() {
@@ -929,19 +930,32 @@ class MainActivity : AppCompatActivity() {
         (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(memoryInfo)
         val host64Bit = android.os.Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()
         val hostRamGb = memoryInfo.totalMem / (1024.0 * 1024.0 * 1024.0)
-        val apiSupported = android.os.Build.VERSION.SDK_INT >= 30
+        val freeRamGb = memoryInfo.availMem / (1024.0 * 1024.0 * 1024.0)
+        val android10Supported = android.os.Build.VERSION.SDK_INT >= 29
+        val candidateApiSupported = android.os.Build.VERSION.SDK_INT >= 30
+        val kvmDevice = File("/dev/kvm")
+        val kvmAccessible = kvmDevice.exists() && kvmDevice.canRead() && kvmDevice.canWrite()
+        val cpuCores = Runtime.getRuntime().availableProcessors()
         c.addView(text("Host readiness check", 13f, muted(), true))
         c.addView(text(
-            "Android API: ${android.os.Build.VERSION.SDK_INT} " +
-                (if (apiSupported) "• meets Android 11+ candidate requirement" else "• below Android 11+ candidate requirement"),
-            12f, if (apiSupported) Color.rgb(110, 220, 160) else Color.rgb(255, 190, 90)
+            "Bekroid Android support: " + if (android10Supported) "Android 10+ • supported" else "Android 9 or older • unsupported",
+            12f, if (android10Supported) Color.rgb(110, 220, 160) else Color.rgb(255, 190, 90)
         ))
         c.addView(text(
-            "64-bit CPU support: " + if (host64Bit) "available" else "not detected",
+            "VM candidate API: " + if (candidateApiSupported) "Android 11+ requirement met" else "needs Android 11+",
+            12f, if (candidateApiSupported) textColor() else Color.rgb(255, 190, 90)
+        ))
+        c.addView(text(
+            "64-bit host ABI: " + if (host64Bit) android.os.Build.SUPPORTED_64_BIT_ABIS.first() else "not detected",
             12f, if (host64Bit) textColor() else Color.rgb(255, 190, 90)
         ))
-        c.addView(text("Total device RAM: " + String.format(Locale.getDefault(), "%.1f GB", hostRamGb), 12f, muted()))
-        c.addView(text("These checks do not mean a VM engine is installed. The engine is still a separate development task.", 11f, muted()))
+        c.addView(text("CPU cores reported: $cpuCores", 12f, muted()))
+        c.addView(text("RAM: " + String.format(Locale.getDefault(), "%.1f GB total • %.1f GB currently free", hostRamGb, freeRamGb), 12f, muted()))
+        c.addView(text(
+            "KVM acceleration: " + if (kvmAccessible) "device node accessible" else "not accessible / not detected",
+            12f, if (kvmAccessible) Color.rgb(110, 220, 160) else Color.rgb(255, 190, 90)
+        ))
+        c.addView(text("KVM detection is informational. QEMU software emulation may still be possible, but can be slow. A real engine and guest boot test are still required.", 11f, muted()))
         val name = EditText(this).apply {
             setSingleLine(true)
             hint = "Virtual machine name"
