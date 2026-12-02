@@ -49,7 +49,7 @@ class MainActivity : AppCompatActivity() {
     private var fileTreeUri: Uri? = null
     private lateinit var taskbarStatus: TextView
     private lateinit var taskbarApps: LinearLayout
-    private data class WindowEntry(val view: LinearLayout, val title: String, val button: TextView, var minimized: Boolean = false)
+    private data class WindowEntry(val view: LinearLayout, val title: String, val button: TextView, var minimized: Boolean = false, var savedLayout: FrameLayout.LayoutParams? = null, var savedX: Float = 0f, var savedY: Float = 0f)
     private val openWindows = linkedMapOf<View, WindowEntry>()
     private var reduceMotion = false
     private val clockHandler = Handler(Looper.getMainLooper())
@@ -170,11 +170,9 @@ class MainActivity : AppCompatActivity() {
     private fun restoreWindow(win: View) {
         val entry = openWindows[win] ?: return
         if (entry.minimized) {
-            val state = win.tag as? Bundle
-            val params = state?.getParcelable<FrameLayout.LayoutParams>("layout")
-            if (params is FrameLayout.LayoutParams) win.layoutParams = FrameLayout.LayoutParams(params)
-            win.x = state?.getFloat("x") ?: win.x
-            win.y = state?.getFloat("y") ?: win.y
+            entry.savedLayout?.let { win.layoutParams = FrameLayout.LayoutParams(it) }
+            win.x = entry.savedX
+            win.y = entry.savedY
             windowLayer.addView(win)
             entry.minimized = false
             animateView(win, 150L)
@@ -368,7 +366,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        appScroll.addView(taskbarApps, HorizontalScrollView.LayoutParams(-2, -1))
+        appScroll.addView(taskbarApps, ViewGroup.LayoutParams(-2, -1))
         taskbar.addView(appScroll, LinearLayout.LayoutParams(0, dp(46), 1f))
         taskbarStatus = TextView(this).apply {
             text = "◉  ▰\n" + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
@@ -671,11 +669,9 @@ class MainActivity : AppCompatActivity() {
     // Minimize keeps the actual window and its WebView/content alive.
     private fun minimizeWindow(win: View, title: String) {
         val entry = openWindows[win] ?: return
-        win.tag = Bundle().apply {
-            putParcelable("layout", FrameLayout.LayoutParams(win.layoutParams as FrameLayout.LayoutParams))
-            putFloat("x", win.x)
-            putFloat("y", win.y)
-        }
+        entry.savedLayout = FrameLayout.LayoutParams(win.layoutParams as FrameLayout.LayoutParams)
+        entry.savedX = win.x
+        entry.savedY = win.y
         entry.minimized = true
         val remove = { windowLayer.removeView(win); refreshTaskbarStates() }
         if (reduceMotion) remove()
