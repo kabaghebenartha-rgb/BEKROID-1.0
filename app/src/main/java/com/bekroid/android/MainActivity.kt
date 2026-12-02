@@ -536,9 +536,20 @@ class MainActivity : AppCompatActivity() {
             setPadding(0, dp(12), 0, dp(3))
         })
         c.addView(text(
-            "These apps are discovered from their launcher entries. Android opens them as separate app activities; arbitrary Android apps cannot be embedded inside Bekroid windows.",
+            "Search apps installed on this device. Android opens ordinary apps separately; it cannot embed every app inside Bekroid windows.",
             11f, muted()
         ))
+        val search = SearchView(this).apply {
+            queryHint = "Search installed apps"
+            isIconified = false
+            isSubmitButtonEnabled = false
+            setBackgroundColor(surface())
+        }
+        c.addView(search, LinearLayout.LayoutParams(-1, dp(48)).apply {
+            topMargin = dp(7)
+            bottomMargin = dp(7)
+        })
+
         val bekroidPackages = setOf(
             packageName, "com.android.chrome", "com.google.android.youtube",
             "com.google.android.googlequicksearchbox", "com.android.vending"
@@ -552,13 +563,33 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Exception) {
             emptyList()
         }
-        if (installedApps.isEmpty()) {
-            c.addView(text("No additional launchable apps were found.", 12f, muted()))
-        } else {
-            installedApps.forEach { app ->
+
+        val results = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        c.addView(results, LinearLayout.LayoutParams(-1, -2))
+        fun renderInstalledApps(query: String) {
+            results.removeAllViews()
+            val matches = installedApps.filter { app ->
+                val appName = try { app.loadLabel(packageManager).toString() } catch (_: Exception) {
+                    app.activityInfo.packageName
+                }
+                appName.contains(query.trim(), ignoreCase = true) ||
+                    app.activityInfo.packageName.contains(query.trim(), ignoreCase = true)
+            }
+            if (matches.isEmpty()) {
+                val message = if (installedApps.isEmpty()) {
+                    "No additional launchable apps were found."
+                } else {
+                    "No installed apps match \"$query\"."
+                }
+                results.addView(text(message, 12f, muted()))
+                return
+            }
+            matches.forEach { app ->
                 val appPackage = app.activityInfo.packageName
-                val appName = try { app.loadLabel(packageManager).toString() } catch (_: Exception) { appPackage }
-                addAction(c, "📱   $appName") {
+                val appName = try { app.loadLabel(packageManager).toString() } catch (_: Exception) {
+                    appPackage
+                }
+                addAction(results, "📱   $appName") {
                     val appIntent = packageManager.getLaunchIntentForPackage(appPackage)
                     if (appIntent == null) {
                         Toast.makeText(this, "This app does not provide a launch screen", Toast.LENGTH_SHORT).show()
@@ -571,6 +602,19 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+        renderInstalledApps("")
+        search.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+            override fun onQueryTextSubmit(query: String?): Boolean {
+                renderInstalledApps(query.orEmpty())
+                search.clearFocus()
+                return true
+            }
+
+            override fun onQueryTextChange(newText: String?): Boolean {
+                renderInstalledApps(newText.orEmpty())
+                return true
+            }
+        })
     }
 
     private fun showNotesWindow() {
