@@ -956,7 +956,7 @@ class MainActivity : AppCompatActivity() {
 
         c.addView(text("Engine", 13f, muted(), true))
         c.addView(text(
-            if (vmEdition) "QEMU engine included • universal edition"
+            if (vmEdition) "QEMU engine included • ARM64 VM edition"
             else "QEMU engine is included in Bekroid Android 11+",
             13f, if (vmEdition) Color.rgb(110, 220, 160) else Color.rgb(255, 190, 90), true
         ))
