@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: bekroid-android-universal-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-arm64-guest:
