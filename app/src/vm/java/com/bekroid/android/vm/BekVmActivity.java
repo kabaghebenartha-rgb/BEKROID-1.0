@@ -58,8 +58,15 @@ public final class BekVmActivity extends QubeActivity {
     }
 
     private String getBekroidProfileName() {
-        String name = getIntent().getStringExtra(EXTRA_PROFILE_NAME);
-        return name == null || name.trim().isEmpty() ? "Bekroid PC" : name.trim();
+        String requested = getIntent().getStringExtra(EXTRA_PROFILE_NAME);
+        if (requested == null) {
+            return "Bekroid PC";
+        }
+        String safeName = requested.replaceAll("[^A-Za-z0-9 _-]", "_").trim();
+        if (safeName.length() > 32) {
+            safeName = safeName.substring(0, 32).trim();
+        }
+        return safeName.isEmpty() ? "Bekroid PC" : safeName;
     }
 
     private boolean isBekroidGuestMode() {
