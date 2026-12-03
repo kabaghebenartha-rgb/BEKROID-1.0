@@ -29,6 +29,7 @@ import android.webkit.URLUtil
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.documentfile.provider.DocumentFile
 import androidx.appcompat.app.AppCompatActivity
+import com.bekroid.android.vm.BekroidGuestInstaller
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -936,7 +937,7 @@ class MainActivity : AppCompatActivity() {
         val kvmDevice = File("/dev/kvm")
         val kvmAccessible = kvmDevice.exists() && kvmDevice.canRead() && kvmDevice.canWrite()
         val cpuCores = Runtime.getRuntime().availableProcessors()
-        val vmEdition = BuildConfig.HAS_VM_ENGINE && candidateApiSupported
+        val vmEdition = BuildConfig.HAS_VM_ENGINE && BuildConfig.HAS_BEKROID_PC_OS_GUEST && candidateApiSupported
 
         c.addView(text("This device", 13f, muted(), true))
         c.addView(text(
@@ -956,13 +957,13 @@ class MainActivity : AppCompatActivity() {
 
         c.addView(text("Engine", 13f, muted(), true))
         c.addView(text(
-            if (vmEdition) "QEMU engine included • ARM64 VM edition"
-            else "QEMU engine is included in Bekroid Android 11+",
+            if (vmEdition) "QEMU engine + Bekroid ARM64 PC OS guest included"
+            else "The integrated PC Mode requires the Android 11+ VM edition",
             13f, if (vmEdition) Color.rgb(110, 220, 160) else Color.rgb(255, 190, 90), true
         ))
         c.addView(text(
-            if (vmEdition) "The VM manager opens in its own Bekroid screen. Create a guest profile there, choose an ARM64 guest for this tablet, and select its boot image."
-            else "Bekroid Android 11+ includes the desktop and QEMU engine in one APK.",
+            if (vmEdition) "PC Mode prepares the included Bekroid PC OS guest in private storage and opens it inside Bekroid. Your writable guest disk is preserved between launches."
+            else "Bekroid Android 11+ includes the desktop, VM engine and ARM64 guest in one APK.",
             11f, muted()
         ))
 
@@ -990,7 +991,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val openVm = TextView(this).apply {
-            text = if (vmEdition) "Open QEMU virtual machine manager" else "VM engine is not in this edition"
+            text = if (vmEdition) "Start Bekroid PC Mode" else "PC Mode is unavailable in this edition"
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             background = shape(if (vmEdition) blue else Color.rgb(90, 100, 115), 12)
@@ -998,22 +999,49 @@ class MainActivity : AppCompatActivity() {
             isEnabled = vmEdition
             alpha = if (vmEdition) 1f else 0.65f
             setOnClickListener {
-                if (vmEdition) {
+                if (!vmEdition) return@setOnClickListener
+                isEnabled = false
+                text = "Preparing Bekroid PC OS…"
+                Thread {
                     try {
-                        startActivity(Intent().setClassName(
-                            packageName,
-                            "com.bekroid.android.vm.BekVmActivity"
-                        ))
+                        val guest = BekroidGuestInstaller.ensureInstalled(applicationContext)
+                        runOnUiThread {
+                            try {
+                                val intent = Intent().setClassName(
+                                    packageName,
+                                    "com.bekroid.android.vm.BekVmActivity"
+                                ).apply {
+                                    putExtra("com.bekroid.android.vm.BEKROID_GUEST_MODE", true)
+                                    putExtra("com.bekroid.android.vm.GUEST_KERNEL_PATH", guest.kernel.absolutePath)
+                                    putExtra("com.bekroid.android.vm.GUEST_DISK_PATH", guest.rootDisk.absolutePath)
+                                    putExtra("com.bekroid.android.vm.GUEST_SOURCE_COMMIT", guest.sourceCommit)
+                                }
+                                startActivity(intent)
+                            } catch (error: Exception) {
+                                Toast.makeText(this@MainActivity, "Bek PC Mode could not open: ${error.message}", Toast.LENGTH_LONG).show()
+                            } finally {
+                                isEnabled = true
+                                text = "Start Bekroid PC Mode"
+                            }
+                        }
                     } catch (error: Exception) {
-                        Toast.makeText(this@MainActivity, "Bek VM could not open: ${error.message}", Toast.LENGTH_LONG).show()
+                        runOnUiThread {
+                            isEnabled = true
+                            text = "Start Bekroid PC Mode"
+                            Toast.makeText(
+                                this@MainActivity,
+                                "Bekroid could not prepare PC Mode: ${error.message}",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
                     }
-                }
+                }.start()
             }
         }
         c.addView(openVm, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
 
         c.addView(text(
-            "Important: opening the manager is not the same as booting Bekroid PC OS. You must create the guest, choose compatible boot media, then start it. Software emulation may be slow on this tablet.",
+            "PC Mode runs the actual ARM64 Bekroid Linux guest inside the VM; it does not replace Android. The first launch copies the guest image and creates a persistent writable disk. Software emulation may be slow without KVM.",
             10f, muted()
         ))
         c.addView(text(
