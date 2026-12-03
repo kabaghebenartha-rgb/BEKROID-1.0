@@ -76,6 +76,16 @@ jobs:
           "$TOOLS/aapt" dump badging "$APK" | tee apk-metadata.txt
           grep -q "package: name='com.bekroid.android.vm'" apk-metadata.txt
           grep -q "sdkVersion:'30'" apk-metadata.txt
+          # Inspect the merged binary manifest, not just the source manifest.
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$APK" | tee merged-manifest.xml
+          grep -Fq 'android:process=":bekvm"' merged-manifest.xml
+          grep -Fq 'android:foregroundServiceType="specialUse"' merged-manifest.xml
+          grep -Fq 'android.permission.FOREGROUND_SERVICE_SPECIAL_USE' merged-manifest.xml
+          grep -Fq 'android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE' merged-manifest.xml
+          if grep -Fq 'android.permission.FOREGROUND_SERVICE_DATA_SYNC' merged-manifest.xml; then
+            echo "VM foreground service must not be declared as dataSync."
+            exit 1
+          fi
           sha256sum "$APK"
       - name: Upload single universal APK
         uses: actions/upload-artifact@v4
