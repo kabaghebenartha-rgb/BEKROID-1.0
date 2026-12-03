@@ -118,6 +118,7 @@
 - [ ] **Step 5: Connect display and input** for tablet touch, on-screen keyboard and external keyboard/mouse where supported.
 - [ ] **Step 6: Add explicit shared-folder access** using a Bekroid-controlled folder; do not mount arbitrary Android host paths.
 - [ ] **Step 7: Test app pause/resume, rotation, process recreation and low-memory handling** without corrupting the guest disk.
+- [ ] **Step 8: Audit the merged Android 14 service manifest** for the VM and downloads; declare the correct foreground-service type and type-specific permission for each service, and verify notification, user-start and timeout/lifecycle behaviour.
 
 **Acceptance:** A user can open Bekroid, choose PC Mode, boot the included Bekroid PC OS guest, interact with it, shut it down and return to Android Mode without installing another app.
 
