@@ -105,9 +105,21 @@ jobs:
               "root_disk_format": "ext4",
               "root_disk_size_bytes": records["rootfs.ext4"]["size_bytes"],
           }
-          (payload / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\\n")
+          (payload / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
           PY
           cat guest-payload/manifest.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("guest-payload/manifest.json").read_text())
+          assert manifest["architecture"] == "aarch64"
+          assert manifest["kernel"]["asset"] == "Image.gz"
+          assert manifest["root_disk"]["asset"] == "rootfs.ext4.gz"
+          assert manifest["root_disk_format"] == "ext4"
+          assert len(manifest["kernel"]["sha256"]) == 64
+          assert len(manifest["root_disk"]["sha256"]) == 64
+          print("Guest manifest JSON and image metadata verified.")
+          PY
 
       - name: Upload verified ARM64 guest payload
         uses: actions/upload-artifact@v4
