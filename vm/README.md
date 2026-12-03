@@ -16,6 +16,16 @@ The development branch contains one experimental **Android 11+ ARM64 VM-enabled 
 
 The Android CI workflow has successfully prepared the pinned source, built the VM APK, verified its signature and alignment, checked its package metadata, and uploaded the artifact. This proves build/package success only. It does not prove a guest boots on a physical tablet.
 
+## Bekroid Android process and storage boundary
+
+The integration preparation script patches the pinned QubeVM manifest so its VM manager screens and VM service run in the dedicated Android process `:bekvm`. Bekroid's main desktop remains in the default process. This is required because the pinned QubeVM service calls `System.exit(0)` after a guest exits to unload native QEMU libraries; without process isolation that call would terminate the desktop as well.
+
+The VM foreground service is declared as Android's `specialUse` type, with `FOREGROUND_SERVICE_SPECIAL_USE` and the required subtype property. A user-started VM session is not a data-transfer task, so the upstream `dataSync` declaration is not reused. Google Play distribution still requires the appropriate foreground-service declaration and policy review.
+
+QubeVM's legacy all-files-access prompt is skipped for the Bekroid package. Guest files stay in app-private storage; user-selected files continue to use Android's document picker. CI inspects the merged APK manifest for these requirements.
+
+These are source/build integration changes, not proof that the VM can boot on a physical device.
+
 ## First device and guest target
 
 The intended first test device is the Pad Q17 Air (Android 14, ARM64, 8 GB RAM, MTK6750V / Cortex-A53 CPU).
