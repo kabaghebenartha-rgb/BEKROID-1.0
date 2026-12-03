@@ -1014,6 +1014,7 @@ class MainActivity : AppCompatActivity() {
                                     "com.bekroid.android.vm.BekVmActivity"
                                 ).apply {
                                     putExtra("com.bekroid.android.vm.BEKROID_GUEST_MODE", true)
+                                    putExtra("com.bekroid.android.vm.GUEST_PROFILE_NAME", prefs.getString("vm_name", "Bekroid PC") ?: "Bekroid PC")
                                     putExtra("com.bekroid.android.vm.GUEST_KERNEL_PATH", guest.kernel.absolutePath)
                                     putExtra("com.bekroid.android.vm.GUEST_DISK_PATH", guest.rootDisk.absolutePath)
                                     putExtra("com.bekroid.android.vm.GUEST_SOURCE_COMMIT", guest.sourceCommit)
