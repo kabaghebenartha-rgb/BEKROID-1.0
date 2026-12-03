@@ -26,6 +26,7 @@ import java.util.ArrayList;
  */
 public final class BekVmActivity extends QubeActivity {
     public static final String EXTRA_GUEST_MODE = "com.bekroid.android.vm.BEKROID_GUEST_MODE";
+    public static final String EXTRA_PROFILE_NAME = "com.bekroid.android.vm.GUEST_PROFILE_NAME";
     public static final String EXTRA_KERNEL_PATH = "com.bekroid.android.vm.GUEST_KERNEL_PATH";
     public static final String EXTRA_DISK_PATH = "com.bekroid.android.vm.GUEST_DISK_PATH";
     public static final String EXTRA_SOURCE_COMMIT = "com.bekroid.android.vm.GUEST_SOURCE_COMMIT";
@@ -56,6 +57,11 @@ public final class BekVmActivity extends QubeActivity {
         }
     }
 
+    private String getBekroidProfileName() {
+        String name = getIntent().getStringExtra(EXTRA_PROFILE_NAME);
+        return name == null || name.trim().isEmpty() ? "Bekroid PC" : name.trim();
+    }
+
     private boolean isBekroidGuestMode() {
         return getIntent() != null && getIntent().getBooleanExtra(EXTRA_GUEST_MODE, false);
     }
@@ -65,11 +71,12 @@ public final class BekVmActivity extends QubeActivity {
             return;
         }
 
+        String profileName = getBekroidProfileName();
         ArrayList<String> storedMachines = MachineController.getInstance().getStoredMachines();
-        if (storedMachines.contains("Bekroid PC")) {
-            notifyAction(MachineAction.LOAD_VM, "Bekroid PC");
+        if (storedMachines.contains(profileName)) {
+            notifyAction(MachineAction.LOAD_VM, profileName);
         } else {
-            notifyAction(MachineAction.CREATE_VM, "Bekroid PC");
+            notifyAction(MachineAction.CREATE_VM, profileName);
         }
     }
 
