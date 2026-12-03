@@ -963,7 +963,7 @@ class MainActivity : AppCompatActivity() {
         ))
         c.addView(text(
             if (vmEdition) "PC Mode prepares the included Bekroid PC OS guest in private storage and opens it inside Bekroid. Your writable guest disk is preserved between launches."
-            else "Bekroid Android 11+ includes the desktop, VM engine and ARM64 guest in one APK.",
+            else "The PC OS guest asset is not present in this build, or Android 11+ is required.",
             11f, muted()
         ))
 
