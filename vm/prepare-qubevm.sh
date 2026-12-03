@@ -77,6 +77,26 @@ if text.count('android:process=":bekvm"') != len(components):
 path.write_text(text, encoding="utf-8")
 PY
 
+# Bekroid keeps VM files in app-private storage and intentionally removes
+# MANAGE_EXTERNAL_STORAGE. Skip QubeVM's legacy all-files-access prompt.
+python3 - "$LIB_DIR/src/main/java/com/max2idea/android/qube/main/QubeActivity.java" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+old = "    private void checkStoragePermission() {\n        runOnUiThread"
+new = """    private void checkStoragePermission() {
+        // Bekroid uses app-private storage and Android's document picker.
+        if ("com.bekroid.android.vm".equals(getPackageName())) {
+            return;
+        }
+        runOnUiThread"""
+if text.count(old) != 1:
+    raise SystemExit("QubeActivity storage-permission method did not match the pinned source")
+path.write_text(text.replace(old, new), encoding="utf-8")
+PY
+
 # Align upstream module SDK settings with Bekroid's API 35 build toolchain.
 # Keep its Android 11 minimum; use verified native libraries from the release.
 python3 - "$LIB_DIR/build.gradle" <<'PY'
