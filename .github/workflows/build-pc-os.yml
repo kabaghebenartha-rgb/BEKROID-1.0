@@ -151,6 +151,9 @@ jobs:
           test -s buildroot/output/images/Image
           test -s buildroot/output/images/rootfs.cpio
 
+      - name: Verify persistent ARM64 guest disk boots from virtio storage
+        run: bash pc-os/tests/boot-arm64-persistent-guest.sh buildroot/output/images
+
       - name: Boot-test Bekroid ARM64 guest in QEMU
         run: |
           set +e
