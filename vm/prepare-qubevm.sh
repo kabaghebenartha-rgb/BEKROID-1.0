@@ -45,7 +45,7 @@ components = [
 ]
 for name in components:
     old = f'android:name="{name}"'
-    new = old + '\\n            android:process=":bekvm"'
+    new = old + '\n            android:process=":bekvm"'
     if text.count(old) != 1:
         raise SystemExit(f"Expected exactly one QubeVM component declaration: {name}")
     text = text.replace(old, new)
@@ -63,9 +63,9 @@ text = text.replace(
 )
 property_line = (
     '        <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" '
-    'android:value="Runs a user-started virtual machine session." />\\n'
+    'android:value="Runs a user-started virtual machine session." />\n'
 )
-marker = '        android:theme="@style/AppTheme">\\n'
+marker = '        android:theme="@style/AppTheme">\n'
 if text.count(marker) != 1:
     raise SystemExit("QubeVM application manifest theme marker changed; refusing unsafe manifest patch")
 text = text.replace(marker, marker + property_line)
