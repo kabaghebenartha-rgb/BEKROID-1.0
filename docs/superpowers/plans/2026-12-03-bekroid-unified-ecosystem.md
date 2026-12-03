@@ -93,6 +93,8 @@
 **Files:**
 - Modify: app/src/main/java/com/bekroid/android/MainActivity.kt
 - Modify: app/src/vm/java/com/bekroid/android/vm/BekVmActivity.java
+- Create: app/src/vm/java/com/max2idea/android/qube/machine/BekroidGuestProvisioner.java if package-local access is required by the pinned QubeVM API
+- Modify: app/src/vm/AndroidManifest.xml
 - Modify: app/build.gradle.kts only if packaging or versioning requires it
 - Create: focused Android tests for mode routing and guest provisioning state
 
@@ -122,8 +124,10 @@
 - [ ] **Step 2: Verify tests fail for missing lifecycle handling.**
 - [ ] **Step 3: Implement lifecycle handling using QubeVM's supported APIs.**
 - [ ] **Step 4: Enforce conservative CPU/RAM defaults and free-space checks; never assume KVM exists.**
-- [ ] **Step 5: Test app pause/resume, process death, rotation, storage persistence and clean shutdown in emulator/CI where possible.**
-- [ ] **Step 6: Run the full Android build and tests.**
+- [ ] **Step 5: Add manifest process isolation for BekVmActivity, QubeQGEActivity and MachineService in one dedicated :vm process, or prove an equally safe lifecycle design. This is required because the pinned QubeVM MachineService calls System.exit(0) after the guest exits; that must never kill the Android desktop process.**
+- [ ] **Step 6: Review the inherited dataSync foreground-service type against official Android 14 use-case definitions and Play policy. Select and declare the truthful supported type only after evidence; do not assume specialUse is automatically allowed.**
+- [ ] **Step 7: Test app pause/resume, process death, rotation, storage persistence and clean shutdown in emulator/CI where possible.**
+- [ ] **Step 8: Run the full Android build and tests.**
 
 ## Phase 3 — Build the real PC desktop experience
 
