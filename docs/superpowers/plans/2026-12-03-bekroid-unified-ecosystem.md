@@ -45,9 +45,9 @@
 - Consumes: Buildroot qemu_aarch64_virt_defconfig outputs Image and rootfs.cpio.
 - Produces: a successful ARM64 QEMU serial boot reaching bekroid-pc login:.
 
-- [ ] **Step 1: Record the failing evidence.** The 2026-12-03 run 47081325869 fails with Unsupported NIC model: virtio-net-device at the -nic user,model=virtio-net-device option.
-- [ ] **Step 2: Apply the minimal QEMU argument correction.** Replace the shorthand with the explicit pair documented by Buildroot's AArch64 virt example: -netdev user,id=eth0 and -device virtio-net-device,netdev=eth0.
-- [ ] **Step 3: Trigger the PC OS workflow on the development branch.**
+- [x] **Step 1: Record the failing evidence.** The 2026-12-03 run 47081325869 fails with Unsupported NIC model: virtio-net-device at the -nic user,model=virtio-net-device option.
+- [x] **Step 2: Apply the minimal QEMU argument correction.** Replace the shorthand with the explicit pair documented by Buildroot's AArch64 virt example: -netdev user,id=eth0 and -device virtio-net-device,netdev=eth0.
+- [x] **Step 3: Trigger the PC OS workflow on the development branch.**
 - [ ] **Step 4: Verify both jobs.** Expected: x86-64 job succeeds; ARM64 job reaches bekroid-pc login:; both artifacts upload.
 - [ ] **Step 5: Inspect artifacts.** Confirm x86-64 ISO and ARM64 kernel/rootfs guest bundle exist and record SHA-256 values.
 - [ ] **Step 6: Commit the verified workflow correction.**
