@@ -107,3 +107,10 @@ A complete user acceptance journey should cover: install the single APK; launch 
 - Keep ARM64 and x86-64 builds in the same PC OS source tree with architecture-specific outputs.
 - Keep the VM engine and PC Mode inside the one APK; use an in-app guest image setup/download if bundling the full image would make APK delivery impractical.
 - Prioritize a real bootable guest and complete integrated user journey before visual polish that does not improve functionality.
+
+
+## Additional integration findings from pinned QubeVM source
+
+- QubeVM's MachineService ends its VM thread by calling System.exit(0) to unload native libraries. The current merged manifest does not isolate BekVmActivity, QubeQGEActivity and MachineService into a VM-only process. PC Mode must isolate all QubeVM UI/service components into one dedicated Android process, or use another proven lifecycle design, so guest shutdown cannot terminate the Android desktop process. Test that Android Mode survives PC Mode shutdown.
+- QubeVM's service currently declares foregroundServiceType=dataSync. Android 14 requires a foreground-service type that accurately describes the service's use case. Review the official service-type definitions and Play policy before selecting a type; specialUse is only a candidate if no other defined type fits and its subtype is accurately declared. Do not change this by guesswork.
+- Pinned QubeVM APIs support ARM64 guest configuration: MachineController has package-private createVM(String), Machine exposes setArch(Config.Arch), and package-private setters exist for machine type, CPU, CPU count, RAM, kernel, initrd, boot arguments, graphics and network. QubeActivity exposes startVM(). A small adapter in the same Java package may be required to provision a Bekroid guest without duplicating QubeVM internals.
