@@ -48,6 +48,15 @@ Build the same Bekroid PC OS source for two targets:
 - Validate image checksums, available storage and image sizes before extraction or boot.
 - Keep the VM visibly experimental until a real ARM64 guest boots, displays, accepts input, shuts down and preserves its disk on the target tablet.
 
+## VM process isolation
+
+The QubeVM engine's `MachineService` calls `System.exit(0)` after a guest stops to unload native QEMU libraries. Running that service in Bekroid's main Android process could terminate the entire desktop application when PC Mode shuts down.
+
+- Keep Bekroid Android Mode and `MainActivity` in the normal application process.
+- Run the QubeVM manager, guest display, VM settings/virtual-key activities and `MachineService` together in a private Android process such as `:bekvm`. They must share one VM process because QubeVM uses process-local static machine/controller state.
+- Verify that stopping a guest terminates only the VM process and returns the user to the still-running Bekroid Android desktop.
+- Keep all persistent state in app-private files/preferences or explicit IPC; do not rely on static fields shared across processes.
+
 ## Unified user experience
 
 - One Bekroid launcher and one app installation.
