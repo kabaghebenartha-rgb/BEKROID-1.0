@@ -32,6 +32,8 @@ android {
         create("vm") {
             dimension = "engine"
             minSdk = 30
+            // Keep the previous standard Bekroid installation and its local data intact.
+            applicationIdSuffix = ".vm"
             buildConfigField("boolean", "HAS_VM_ENGINE", "true")
         }
     }
