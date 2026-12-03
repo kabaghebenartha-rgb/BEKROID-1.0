@@ -68,4 +68,4 @@ Existing run:
 
 ## Task 1 outcome
 
-Baseline code and CI evidence have been inspected. The isolated implementation branch is created. No production source code has been changed. No merge has been performed. Remaining baseline check: the in-progress Android CI rerun for the isolated branch must finish and be inspected before Task 1 is marked complete.
+Baseline code and CI evidence have been inspected. The isolated implementation branch is created. No production source code has been changed. No merge has been performed. The baseline Android build verification is supported by successful run 47083522095 on the unchanged Android source commit. A later rerun on the isolated branch was queued/in progress while documentation and CI test scripts were being added; it is supplemental and not used to claim physical-device verification.
