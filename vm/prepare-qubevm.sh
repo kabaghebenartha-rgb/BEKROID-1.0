@@ -62,13 +62,21 @@ text = text.replace(
     'android:foregroundServiceType="specialUse"'
 )
 property_line = (
-    '        <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" '
+    '            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" '
     'android:value="Runs a user-started virtual machine session." />\n'
 )
-marker = '        android:theme="@style/AppTheme">\n'
-if text.count(marker) != 1:
-    raise SystemExit("QubeVM application manifest theme marker changed; refusing unsafe manifest patch")
-text = text.replace(marker, marker + property_line)
+service_marker = 'android:foregroundServiceType="specialUse"'
+if text.count(service_marker) != 1:
+    raise SystemExit("QubeVM foreground-service declaration changed; refusing unsafe manifest patch")
+service_marker_index = text.index(service_marker)
+service_start = text.rfind("<service", 0, service_marker_index)
+service_end = text.index("</service>", service_marker_index)
+if service_start < 0 or service_end < service_marker_index:
+    raise SystemExit("QubeVM MachineService element could not be located")
+service_block = text[service_start:service_end]
+if "PROPERTY_SPECIAL_USE_FGS_SUBTYPE" in service_block:
+    raise SystemExit("QubeVM special-use subtype property already exists; inspect the pinned manifest")
+text = text[:service_end] + property_line + text[service_end:]
 
 if "FOREGROUND_SERVICE_DATA_SYNC" in text or 'foregroundServiceType="dataSync"' in text:
     raise SystemExit("QubeVM dataSync foreground-service declaration remains")
