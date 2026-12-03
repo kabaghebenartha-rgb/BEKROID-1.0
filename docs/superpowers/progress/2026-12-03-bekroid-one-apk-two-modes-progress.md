@@ -22,4 +22,13 @@
 - Pinned QubeVM MachineService is declared dataSync though it runs a long-lived VM. Review Android 14 specialUse requirements and override if appropriate.
 - Isolated branch created from e5f4528ef30041d334588f8dcb2935876bffb9e5.
 - No production source changes or merges made.
-- Task 1 verification: awaiting Android CI run on the isolated branch (latest run at start of ledger: 47163775606).
+- Task 1: complete. Baseline review and safe isolated branch are recorded in `documentation/BEKROID_TASK1_BASELINE_2026-12-03.md`. Baseline Android CI run 47083522095 passed on the unchanged Android source commit; it proves compile/package/signature/alignment only. A newer Android build on the isolated branch and PC OS build were triggered by test/documentation commits and remain supplemental; no physical device test is claimed.
+
+## Task 2: research and implementation readiness
+- Research recorded in `documentation/BEKROID_TASK2_RESEARCH_2026-12-03.md`.
+- Pinned Buildroot 2026.08.2 AArch64 QEMU defconfig already produces `rootfs.ext4`; the existing workflow additionally creates initramfs and still packages initramfs instead of the writable root disk.
+- Correct QEMU ARM64 virt NIC syntax is `-netdev user,id=eth0 -device virtio-net-device,netdev=eth0`; do not pass `virtio-net-device` as the `-nic model`.
+- QubeVM `MachineService` uses `System.exit(0)` after guest shutdown. VM runtime components need a private shared process so this does not terminate Bekroid's main desktop.
+- Android 14 foreground service audit: current upstream VM service declares `dataSync`; evaluate `specialUse` plus subtype property and Play policy disclosure before release.
+- A new persistent ARM64 guest boot test script has appeared on the implementation branch in commit `26d356c64f7c310f5e4565b14fe57ef074f9aa75`; it verifies kernel and ext4 image presence and boots the ext4 image through virtio block. The subsequent workflow invocation is in commit `54b0660602d7fa592e918152a8eb35127548e597`. This is concurrent branch work and has not yet been validated as a passing CI job.
+- Task 2 code changes have not yet been made by this execution pass. Await the active CI run on the current branch before replacing the old initramfs/NIC test.
