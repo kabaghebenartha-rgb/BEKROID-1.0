@@ -51,6 +51,14 @@ import sys
 app_path, settings_path, server_path = map(Path, sys.argv[1:])
 
 app = app_path.read_text()
+old_package_lookup = """            Package packageObject = context.getClass().getPackage();
+            String packageName = packageObject != null && packageObject.getName() != null
+                    ? packageObject.getName() : context.getPackageName();"""
+new_package_lookup = """            String packageName = context.getPackageName();"""
+if app.count(old_package_lookup) != 2:
+    raise SystemExit("QubeApplication package lookup did not match the pinned upstream source")
+app = app.replace(old_package_lookup, new_package_lookup)
+
 old_app = """    private void setupFolders() {
         Config.storagedir = Environment.getExternalStorageDirectory().toString();
         File folder = new File(getTmpFolder());
