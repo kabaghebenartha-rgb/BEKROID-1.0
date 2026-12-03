@@ -31,7 +31,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: buildroot/dl
-          key: buildroot-2026.08.2-arm64-\${{ runner.os }}
+          key: buildroot-2026.08.2-arm64-${{ runner.os }}
           restore-keys: |
             buildroot-2026.08.2-arm64-
       - name: Configure ARM64 guest
@@ -50,7 +50,7 @@ jobs:
         run: bash pc-os/tests/boot-arm64-persistent-guest.sh buildroot/output/images
       - name: Create compressed, checksummed guest payload
         env:
-          SOURCE_COMMIT: \${{ github.sha }}
+          SOURCE_COMMIT: ${{ github.sha }}
         run: |
           set -euo pipefail
           mkdir -p guest-payload
