@@ -1006,7 +1006,7 @@ class MainActivity : AppCompatActivity() {
                 text = "Preparing Bekroid PC OS…"
                 Thread {
                     try {
-                        val guest = BekroidGuestInstaller.ensureInstalled(applicationContext)
+                        val guest = BekroidGuestInstaller.ensureInstalled(applicationContext, prefs.getString("vm_name", "Bekroid PC") ?: "Bekroid PC")
                         runOnUiThread {
                             try {
                                 val intent = Intent().setClassName(
