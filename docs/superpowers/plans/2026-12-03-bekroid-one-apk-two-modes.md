@@ -69,7 +69,7 @@
 - Produces: a persistent ARM64 guest image and deterministic boot command that can be consumed by the Android APK build.
 
 - [ ] **Step 1: Add a reproducible ARM64 Buildroot configuration** with a writable persistent root filesystem and required virtio block support.
-- [ ] **Step 2: Correct the failing QEMU test invocation.** The current failure is `Unsupported NIC model: virtio-net-device`; first prove basic boot without a NIC, then add networking using a QEMU-supported `-netdev` plus `-device` combination in a separate network test.
+- [ ] **Step 2: Correct the failing QEMU test invocation.** The current failure is `Unsupported NIC model: virtio-net-device`; first prove basic boot without a NIC. The pinned Buildroot 2026.08.2 `qemu_aarch64_virt_defconfig` already selects an ext4 root filesystem. Use `root=/dev/vda rootwait`, `-drive file=.../rootfs.ext4,if=none,format=raw,id=hd0` and `-device virtio-blk-device,drive=hd0` to test a persistent guest disk. Add networking as a separate test with `-netdev user,id=eth0 -device virtio-net-device,netdev=eth0` (not `-nic user,model=virtio-net-device`).
 - [ ] **Step 3: Boot-test the ARM64 guest** in QEMU using the same kernel and persistent disk arrangement intended for the Android VM. Require the expected Bekroid login prompt.
 - [ ] **Step 4: Package the ARM64 kernel and guest disk** as a compressed artifact and generate a SHA-256 manifest.
 - [ ] **Step 5: Keep the x86_64 ISO job green** and boot-test the complete GRUB ISO in QEMU; retain the separate x86_64 image for future PC hardware.
@@ -118,7 +118,7 @@
 - [ ] **Step 5: Connect display and input** for tablet touch, on-screen keyboard and external keyboard/mouse where supported.
 - [ ] **Step 6: Add explicit shared-folder access** using a Bekroid-controlled folder; do not mount arbitrary Android host paths.
 - [ ] **Step 7: Test app pause/resume, rotation, process recreation and low-memory handling** without corrupting the guest disk.
-- [ ] **Step 8: Audit the merged Android 14 service manifest** for the VM and downloads; declare the correct foreground-service type and type-specific permission for each service, and verify notification, user-start and timeout/lifecycle behaviour.
+- [ ] **Step 8: Correctly declare the VM foreground service for Android 14+.** The pinned QubeVM manifest currently labels the long-running VM execution service as `dataSync`, which is intended for data transfer. Evaluate and, if confirmed appropriate, override it as `specialUse`, add `FOREGROUND_SERVICE_SPECIAL_USE` and `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` describing the user-started guest VM use case. Verify the merged manifest and runtime start path. Record Google Play's special-use declaration/review requirement; keep download transfer services separately declared as `dataSync` only when they actually perform data transfer.
 
 **Acceptance:** A user can open Bekroid, choose PC Mode, boot the included Bekroid PC OS guest, interact with it, shut it down and return to Android Mode without installing another app.
 
