@@ -1,1 +1,9 @@
-BEKROID PC OS\nA unified Bekroid computing environment.\n
+========================================
+             BEKROID PC OS
+========================================
+A Linux-based Bekroid operating system.
+ARM64 virtual-machine preview • 0.2.0
+
+Welcome to Bekroid.
+This preview boots the Linux base in a virtual machine.
+The graphical Bekroid desktop is the next development milestone.

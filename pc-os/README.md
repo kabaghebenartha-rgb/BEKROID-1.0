@@ -4,7 +4,7 @@ Bekroid PC OS is a separate, Linux-based operating system project. It is not the
 
 ## First target
 
-Build a small, bootable x86_64 image that starts in a virtual machine. The first milestone is a safe proof of boot, not a daily-use operating system.
+Build a small, bootable x86_64 image for PC virtual machines and an ARM64 kernel/initramfs guest bundle for ARM64 virtual-machine testing. The first milestone is a safe proof of boot, not a daily-use operating system.
 
 ## Technology choices
 
@@ -17,7 +17,7 @@ Build a small, bootable x86_64 image that starts in a virtual machine. The first
 
 ## Safety and compatibility
 
-- The first image is for **x86_64 virtual machines** only.
+- The x86_64 ISO is for x86_64 virtual machines. The ARM64 kernel/initramfs bundle is for ARM64 virtual-machine experiments; it is not a standalone installer ISO.
 - The first test must be in QEMU or another virtual machine.
 - Do not write the image to a phone, phone storage partition, or a real PC disk.
 - A downloaded ISO is only a file until someone deliberately boots it.
@@ -36,7 +36,7 @@ Build a small, bootable x86_64 image that starts in a virtual machine. The first
 
 ## Current status
 
-This document establishes the PC OS track. It is **not** a bootable OS image. No image should be considered ready until a cloud build succeeds and its output has been boot-tested in a virtual machine.
+The CI workflow builds an x86_64 Buildroot ISO and runs two QEMU smoke tests: direct kernel/initramfs boot and complete ISO boot through GRUB. A separate ARM64 job builds a Linux `Image` plus initramfs and smoke-tests it with `qemu-system-aarch64`. Both architectures check for init startup on the serial console. These targets are not confirmed until their workflow jobs pass. A downloadable preview is only considered ready after the workflow succeeds and its artifact is inspected. This is a minimal Linux boot milestone, not yet the graphical Bekroid desktop or a daily-use PC operating system.
 
 ## Download expectations
 

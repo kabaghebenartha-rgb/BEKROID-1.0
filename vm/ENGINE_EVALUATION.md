@@ -1,45 +1,64 @@
 # Bek VM Android engine evaluation
 
-Updated: 2026-12-01
+Updated: 2026-12-03
 
 ## Decision
 
-Do not ship a fake "Start VM" action and do not copy a third-party emulator into the app without a source, build, license, ABI, and security review.
+QubeVM is the selected engine for the experimental Android 11+ VM edition. It is a QEMU-based Android project with an ARM64 host build and a Java/JNI manager.
 
-The first candidate for a technical spike is [QubeVM](https://github.com/rhn-1k/QubeVM), a QEMU-based Android VM project. Its checked-in developer guide and Gradle module configuration currently state:
-- Android 11+ / minSdk 30.
-- Android NDK r30 and JDK 17; the documented native build uses Meson/Ninja and a Linux build host.
-- ARM64 host support is documented; the guide says x86_64 host builds are not yet supported.
-- QEMU 11.1.3 and 7.2.22 native libraries are built as Android shared libraries.
-- 2 GB RAM minimum in the public README, with more needed for larger guests.
-- Software TCG is the default on stock Android; KVM requires a compatible custom kernel/device node and is not available by default.
-- GPL-3.0 licensing.
+Upstream:
+- Project: https://github.com/rhn-1k/QubeVM
+- Release: 7.1.6 (28 November 2026)
+- Pinned source commit: `7723b0feaab3b24a62b0c2da6959ce02adbd8f86`
+- QEMU version: 11.1.3
+- Official ARM64-host APK: `qube-q11.1.3-android-arm64-v8a-release.apk`
+- Verified SHA-256: `37c633b161182e7c600f8401f74429ef6914abb6bef293ab67fb9d72916cb727`
+- License: GPL-3.0
 
-**Compatibility blocker:** Bekroid Android currently targets minSdk 23, while QubeVM's Android library and app modules declare minSdk 30. Raising Bekroid's minSdk to 30 would exclude Android 10 devices. Do not force-merge the library manifest or claim compatibility. First test whether a separately gated engine module can be integrated without raising the base app's minimum Android version; otherwise evaluate a different backend or an explicit Android 11+ edition.
+## Android compatibility
 
-These are upstream project statements, not Bekroid compatibility guarantees. Before integration, verify the pinned source revision, ABI outputs, dependencies, security posture, GPL source/notice obligations, and reproducible CI build.
+The VM-enabled APK targets Android 11/API 30 or newer because the pinned QubeVM library requires minSdk 30. It is built as the `vm` product flavor. The current development branch does not build a second Android 10 flavor; the VM-enabled edition must not be advertised as supporting Android 10.
 
-## Device compatibility policy
+The APK's QEMU native host libraries are currently packaged for `arm64-v8a`. This is a single APK for supported ARM64 devices, not a multi-ABI universal binary.
 
-Bekroid must detect and explain host capability before allowing a VM to start:
-- Android API level and 64-bit ABI.
-- Available RAM and storage.
-- Whether a compatible acceleration interface is actually available.
-- Guest architecture versus host architecture.
+## Integration implementation
 
-On devices without KVM, x86_64 guests will use software emulation if the chosen engine supports it. This can be slow and can make a desktop guest impractical on low-memory phones. Do not promise Windows-class performance.
+The development branch:
+1. Clones QubeVM at the pinned source revision.
+2. Downloads the matching official ARM64-host release package and verifies its SHA-256.
+3. Extracts the ARM64-host QEMU native libraries and QEMU version asset.
+4. Copies the QubeVM Android library into a generated vendor directory for the VM build.
+5. Aligns the cloned library's compile/target SDK to Bekroid's API 35 build toolchain while retaining minSdk 30.
+6. Renames QubeVM's internal `AppTheme` resources to `QubeAppTheme` to avoid resource collisions.
+7. Adds Bekroid's `BekVmActivity`, selecting AArch64 as the first guest architecture and loading the corresponding QEMU native library.
+8. Removes QubeVM's broad `MANAGE_EXTERNAL_STORAGE` request from the merged VM app manifest.
+9. Preserves GPL-3.0 license text and pinned source revision details in the third-party notices.
 
-## Integration stages
+The QubeVM manager includes its own machine settings, service, JNI executor, display activity, touch/keyboard input and QEMU integration. It is compiled into the Bekroid VM APK rather than launched as a separate installed app.
 
-1. Audit upstream source and license obligations; preserve notices and provide corresponding source as required.
-2. Build the engine for arm64-v8a in a separate CI job, with reproducible dependency versions.
-3. Add a JNI/native service boundary and a separate VM process where feasible.
-4. Add private app storage for virtual disks; never write guest images to Android system partitions.
-5. Implement start/stop, pause/resume, console/display, keyboard/touch, and log capture.
-6. Add user-mode NAT networking only after isolation and resource limits are tested.
-7. Test a small Linux guest on emulator and physical devices before supporting Bekroid PC OS.
-8. Keep the Start control disabled until the actual backend and boot path pass tests.
+## Device compatibility
 
-## Current implementation status
+First device target: Pad Q17 Air, Android 14, arm64-v8a, 8 GB RAM, MediaTek MTK6750V with Cortex-A53 cores.
 
-The Android app has a VM profile manager only: it saves profile settings and a selected document URI. It does not include QEMU, create virtual disks, run a guest process, or boot an ISO.
+The Android version and host ABI meet the stated baseline. This does not prove KVM access, usable performance or successful boot. The VM activity checks whether `/dev/kvm` is accessible. Otherwise QEMU uses software emulation.
+
+First guest target: AArch64/ARM64 Linux with a small initramfs. An x86_64 guest on this ARM64 CPU needs cross-architecture emulation and may be slow. Start with one vCPU and around 512 MB RAM, then measure memory use, temperature and responsiveness.
+
+## Build and test gates
+
+- [x] Pinned QubeVM source and release package checksum.
+- [x] VM APK compiled in CI.
+- [x] APK signature, alignment and package metadata checks passed.
+- [x] ARM64 QEMU native libraries present in the generated APK.
+- [ ] Install on the Android 14 tablet.
+- [ ] Confirm QEMU libraries load on the physical device.
+- [ ] Boot a known-good ARM64 Linux guest.
+- [ ] Verify display/input, clean shutdown and persistent private virtual-disk storage.
+- [ ] Test app resume/rotation, low-memory handling and thermal behaviour.
+- [ ] Verify guest networking after basic boot and storage tests.
+
+A successful APK build is not a guest boot test. Keep the VM edition labelled experimental until the physical-device gates pass.
+
+## License and redistribution
+
+QubeVM is GPL-3.0. Preserve the license, include the pinned source and any Bekroid integration modifications in the corresponding-source distribution, and provide required notices with the VM edition. See `THIRD_PARTY_NOTICES.md`.

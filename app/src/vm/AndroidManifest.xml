@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- The QubeVM library requests broad external storage access. Bekroid
+         uses app-private VM disks and Android's document picker instead. -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:node="remove" />
+
+    <application
+        android:name="com.max2idea.android.qube.main.QubeApplication"
+        android:label="Bekroid VM Edition"
+        android:icon="@drawable/bekroid_launcher"
+        android:allowBackup="false"
+        android:hardwareAccelerated="true"
+        android:theme="@style/QubeAppTheme"
+        android:requestLegacyExternalStorage="false"
+        tools:replace="android:name,android:requestLegacyExternalStorage,android:label,android:icon,android:allowBackup,android:hardwareAccelerated,android:theme">
+
+        <activity
+            android:name=".MainActivity"
+            android:theme="@style/AppTheme"
+            tools:replace="android:theme" />
+        <activity
+            android:name="com.bekroid.android.vm.BekVmActivity"
+            android:exported="false"
+            android:label="Bek VM"
+            android:theme="@style/QubeAppTheme.NoActionBar" />
+    </application>
+</manifest>
