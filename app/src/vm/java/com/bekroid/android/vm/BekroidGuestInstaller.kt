@@ -164,7 +164,7 @@ object BekroidGuestInstaller {
             throw IOException("Bekroid could not extract $assetPath.", error)
         }
 
-        val actualHash = digest.digest().joinToString("") { "%02x".format(it) }
+        val actualHash = digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
         if (written != expectedSize || !actualHash.equals(expectedHash, ignoreCase = true)) {
             temporary.delete()
             throw IOException("Bekroid PC OS $assetPath failed its size or SHA-256 check.")
@@ -214,7 +214,7 @@ object BekroidGuestInstaller {
                 digest.update(buffer, 0, count)
             }
         }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
     }
 
     private fun formatBytes(value: Long): String {
