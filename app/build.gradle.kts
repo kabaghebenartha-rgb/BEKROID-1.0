@@ -35,7 +35,7 @@ android {
             // Keep the previous standard Bekroid installation and its local data intact.
             applicationIdSuffix = ".vm"
             buildConfigField("boolean", "HAS_VM_ENGINE", "true")
-            buildConfigField("boolean", "HAS_BEKROID_PC_OS_GUEST", "true")
+            buildConfigField("boolean", "HAS_BEKROID_PC_OS_GUEST", project.file("src/vm/assets/pc-os/manifest.json").isFile.toString())
         }
     }
 
