@@ -39,6 +39,33 @@ jobs:
         run: bash vm/prepare-qubevm.sh
       - name: Build Bekroid Android 11+ universal APK
         run: gradle -PwithQubeVm=true :app:assembleVmDebug
+      - name: Apply stable Bekroid signing key when repository secrets are configured
+        shell: bash
+        env:
+          BEKROID_KEYSTORE_BASE64: ${{ secrets.BEKROID_KEYSTORE_BASE64 }}
+          BEKROID_KEYSTORE_PASSWORD: ${{ secrets.BEKROID_KEYSTORE_PASSWORD }}
+          BEKROID_KEY_ALIAS: ${{ secrets.BEKROID_KEY_ALIAS }}
+          BEKROID_KEY_PASSWORD: ${{ secrets.BEKROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/vm/debug/app-vm-debug.apk"
+          if [[ -z "${BEKROID_KEYSTORE_BASE64}" || -z "${BEKROID_KEYSTORE_PASSWORD}" || -z "${BEKROID_KEY_ALIAS}" || -z "${BEKROID_KEY_PASSWORD}" ]]; then
+            echo "::warning::Stable signing secrets are not fully configured. This APK uses the temporary CI debug key and cannot update an installation signed with a different key."
+            exit 0
+          fi
+          KEYSTORE="$RUNNER_TEMP/bekroid-release.jks"
+          SIGNED_APK="$RUNNER_TEMP/bekroid-signed.apk"
+          trap 'rm -f "$KEYSTORE" "$SIGNED_APK"' EXIT
+          printf '%s' "$BEKROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+            --ks "$KEYSTORE" \
+            --ks-key-alias "$BEKROID_KEY_ALIAS" \
+            --ks-pass env:BEKROID_KEYSTORE_PASSWORD \
+            --key-pass env:BEKROID_KEY_PASSWORD \
+            --out "$SIGNED_APK" \
+            "$APK"
+          mv "$SIGNED_APK" "$APK"
+          echo "APK signed with the configured stable Bekroid key."
       - name: Verify APK signature, alignment and package metadata
         shell: bash
         run: |
