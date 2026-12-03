@@ -30,7 +30,7 @@ public final class BekVmActivity extends QubeActivity {
                 && kvmDevice.canWrite();
 
         super.onCreate(savedInstanceState);
-        Logger.setupLogFile("/qube/bekroid-vm-log.txt");
+        Logger.setupLogFile("/bekroid-vm-log.txt");
     }
 
     @Override
