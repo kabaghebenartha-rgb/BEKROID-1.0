@@ -32,3 +32,13 @@
 - Android 14 foreground service audit: current upstream VM service declares `dataSync`; evaluate `specialUse` plus subtype property and Play policy disclosure before release.
 - A new persistent ARM64 guest boot test script has appeared on the implementation branch in commit `26d356c64f7c310f5e4565b14fe57ef074f9aa75`; it verifies kernel and ext4 image presence and boots the ext4 image through virtio block. The subsequent workflow invocation is in commit `54b0660602d7fa592e918152a8eb35127548e597`. This is concurrent branch work and has not yet been validated as a passing CI job.
 - Task 2 code changes have not yet been made by this execution pass. Await the active CI run on the current branch before replacing the old initramfs/NIC test.
+
+## Task 4 safety fix — isolate the VM runtime process (2026-12-03)
+
+- Created implementation branch `bekroid/vm-process-isolation` from the latest verified one-APK branch head `960d89f26d269848d687f25351ae625d3b953949`; no changes were made to `main` or merged into PR #1.
+- Confirmed the pinned QubeVM `MachineService` calls `System.exit(0)` after VM shutdown to unload native QEMU libraries. Running it in the default process would terminate the Bekroid Android desktop too.
+- Updated the QubeVM preparation script to put its VM manager screens and service in the dedicated `:bekvm` process. The Bekroid VM activity is assigned to the same process. The main desktop remains in Android's default application process.
+- Corrected the upstream foreground-service declaration from `dataSync` to Android's `specialUse` type, with the required permission and subtype property for a user-started VM session. Google Play distribution still needs a policy declaration/review; this code change alone does not grant Play approval.
+- Added an APK CI gate that inspects the merged manifest and checks the VM process, service type, permission and subtype property, and rejects the incorrect dataSync permission.
+- Verification: CI run 47168553717 was triggered by the workflow update and was in progress at the last check. No successful build or runtime behaviour is claimed until its result is inspected.
+- Remaining integration gap: the current APK workflow still does not package the ARM64 PC OS guest image; the separate PC OS workflow must first produce a verified persistent ARM64 kernel/root disk, then the APK pipeline must consume that same-revision artifact and safely install it into app-private storage.
