@@ -24,6 +24,7 @@
             tools:replace="android:theme" />
         <activity
             android:name="com.bekroid.android.vm.BekVmActivity"
+            android:process=":bekvm"
             android:exported="false"
             android:label="Bek VM"
             android:theme="@style/QubeAppTheme.NoActionBar" />
