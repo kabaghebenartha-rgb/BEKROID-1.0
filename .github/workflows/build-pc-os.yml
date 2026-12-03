@@ -14,7 +14,7 @@ permissions:
 # Keep only the newest PC OS build active; older identical builds waste CI time.
 concurrency:
   group: bekroid-pc-os-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -39,6 +39,13 @@ jobs:
           key: buildroot-2026.08.2-${{ runner.os }}
           restore-keys: |
             buildroot-2026.08.2-
+      - name: Restore compiled x86_64 Buildroot output
+        uses: actions/cache@v4
+        with:
+          path: buildroot/output
+          key: buildroot-output-2026.08.2-x86_64-${{ runner.os }}-${{ hashFiles('pc-os/**') }}
+          restore-keys: |
+            buildroot-output-2026.08.2-x86_64-${{ runner.os }}-
 
       - name: Configure Bekroid x86_64 QEMU target
         run: |
@@ -140,6 +147,13 @@ jobs:
           key: buildroot-2026.08.2-arm64-${{ runner.os }}
           restore-keys: |
             buildroot-2026.08.2-
+      - name: Restore compiled ARM64 Buildroot output
+        uses: actions/cache@v4
+        with:
+          path: buildroot/output
+          key: buildroot-output-2026.08.2-arm64-${{ runner.os }}-${{ hashFiles('pc-os/**') }}
+          restore-keys: |
+            buildroot-output-2026.08.2-arm64-${{ runner.os }}-
 
       - name: Configure Bekroid ARM64 virtual-machine guest
         run: |
