@@ -159,7 +159,8 @@ jobs:
             -kernel buildroot/output/images/Image \
             -initrd buildroot/output/images/rootfs.cpio \
             -append "console=ttyAMA0,115200" \
-            -nic user,model=virtio-net-device \
+            -netdev user,id=eth0 \
+            -device virtio-net-device,netdev=eth0 \
             -display none -serial file:qemu-arm64-boot.log -monitor none -no-reboot
           qemu_status=$?
           set -e
