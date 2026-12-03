@@ -43,6 +43,9 @@ jobs:
       - name: Configure Bekroid x86_64 QEMU target
         run: |
           make -C buildroot qemu_x86_64_defconfig
+          # The runner already has QEMU installed; do not build a second host QEMU.
+          sed -i '/^BR2_PACKAGE_HOST_QEMU=y$/d; /^BR2_PACKAGE_HOST_QEMU_SYSTEM_MODE=y$/d' buildroot/.config
+          echo '# BR2_PACKAGE_HOST_QEMU is not set' >> buildroot/.config
           echo "BR2_ROOTFS_OVERLAY=\"$GITHUB_WORKSPACE/pc-os/overlay\"" >> buildroot/.config
           echo "BR2_TARGET_GRUB2=y" >> buildroot/.config
           echo "BR2_TARGET_GRUB2_I386_PC=y" >> buildroot/.config
@@ -141,42 +144,49 @@ jobs:
       - name: Configure Bekroid ARM64 virtual-machine guest
         run: |
           make -C buildroot qemu_aarch64_virt_defconfig
+          # The runner already has qemu-system-aarch64 installed; avoid building host QEMU.
+          sed -i '/^BR2_PACKAGE_HOST_QEMU=y$/d; /^BR2_PACKAGE_HOST_QEMU_SYSTEM_MODE=y$/d' buildroot/.config
+          echo '# BR2_PACKAGE_HOST_QEMU is not set' >> buildroot/.config
           echo "BR2_ROOTFS_OVERLAY=\"$GITHUB_WORKSPACE/pc-os/overlay\"" >> buildroot/.config
-          echo "BR2_TARGET_ROOTFS_CPIO=y" >> buildroot/.config
           make -C buildroot olddefconfig
 
-      - name: Build ARM64 Linux kernel and initramfs
+      - name: Build ARM64 Linux kernel and persistent ext4 root disk
         run: |
           make -C buildroot -j$(nproc)
           test -s buildroot/output/images/Image
-          test -s buildroot/output/images/rootfs.cpio
+          test -s buildroot/output/images/rootfs.ext4
+          file buildroot/output/images/rootfs.ext4
 
       - name: Verify persistent ARM64 guest disk boots from virtio storage
         run: bash pc-os/tests/boot-arm64-persistent-guest.sh buildroot/output/images
 
-      - name: Boot-test Bekroid ARM64 guest in QEMU
+      - name: Boot-test ARM64 guest networking with virtio-mmio
         run: |
+          cp buildroot/output/images/rootfs.ext4 /tmp/bekroid-rootfs-network.ext4
           set +e
           timeout 60s qemu-system-aarch64 \
-            -machine virt -cpu cortex-a57 -m 512 \
+            -machine virt -cpu cortex-a53 -m 512 -smp 1 \
             -kernel buildroot/output/images/Image \
-            -initrd buildroot/output/images/rootfs.cpio \
-            -append "console=ttyAMA0,115200" \
-            -nic user,model=virtio-net-device \
-            -display none -serial file:qemu-arm64-boot.log -monitor none -no-reboot
+            -append "rootwait root=/dev/vda rw console=ttyAMA0,115200" \
+            -netdev user,id=eth0 \
+            -device virtio-net-device,netdev=eth0 \
+            -drive if=none,file=/tmp/bekroid-rootfs-network.ext4,format=raw,id=hd0 \
+            -device virtio-blk-device,drive=hd0 \
+            -display none -serial file:qemu-arm64-network.log -monitor none -no-reboot
           qemu_status=$?
           set -e
           if [ "$qemu_status" -ne 124 ] && [ "$qemu_status" -ne 0 ]; then
-            cat qemu-arm64-boot.log
+            cat qemu-arm64-network.log
             exit "$qemu_status"
           fi
-          echo "===== ARM64 QEMU serial log ====="
-          cat qemu-arm64-boot.log
-          grep -Fq "bekroid-pc login:" qemu-arm64-boot.log
+          echo "===== ARM64 QEMU network boot serial log ====="
+          cat qemu-arm64-network.log
+          grep -Fq "bekroid-pc login:" qemu-arm64-network.log
 
       - name: Package ARM64 guest preview
         run: |
-          tar -czf bekroid-pc-os-arm64-qemu-preview.tar.gz -C buildroot/output/images Image rootfs.cpio
+          (cd buildroot/output/images && sha256sum Image rootfs.ext4 > bekroid-arm64-manifest.sha256)
+          tar -czf bekroid-pc-os-arm64-qemu-preview.tar.gz -C buildroot/output/images Image rootfs.ext4 bekroid-arm64-manifest.sha256
 
       - name: Upload ARM64 guest preview
         uses: actions/upload-artifact@v4
