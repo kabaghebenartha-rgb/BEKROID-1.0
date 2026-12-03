@@ -26,7 +26,7 @@ object BekroidGuestInstaller {
     )
 
     @Throws(IOException::class)
-    fun ensureInstalled(context: Context): GuestFiles {
+    fun ensureInstalled(context: Context, profileName: String = "Bekroid PC"): GuestFiles {
         val manifestText = context.assets.open("pc-os/manifest.json").bufferedReader().use { it.readText() }
         val manifest = try {
             JSONObject(manifestText)
@@ -60,7 +60,9 @@ object BekroidGuestInstaller {
         val baseDirectory = File(context.filesDir, "bekroid-pc-os/versions/$sourceCommit")
         val kernelFile = File(baseDirectory, "Image")
         val baseDiskFile = File(baseDirectory, "rootfs.ext4")
-        val machineDirectory = File(context.filesDir, "bekroid-pc-os/machines/default")
+        val safeProfile = profileName.replace(Regex("[^A-Za-z0-9 _-]"), "_").trim().take(32).ifBlank { "Bekroid PC" }
+        val profileDirectory = safeProfile.replace(Regex("\\s+"), "-")
+        val machineDirectory = File(context.filesDir, "bekroid-pc-os/machines/$profileDirectory")
         val writableDisk = File(machineDirectory, "rootfs.ext4")
 
         val extractionBytes =
