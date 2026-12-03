@@ -68,6 +68,7 @@ jobs:
             -kernel buildroot/output/images/bzImage \
             -initrd buildroot/output/images/rootfs.cpio \
             -append "console=ttyS0,115200n8" \
+            -nic user,model=e1000 \
             -display none -serial file:qemu-boot.log -monitor none -no-reboot
           qemu_status=$?
           set -e
@@ -77,7 +78,8 @@ jobs:
           fi
           echo "===== x86_64 QEMU serial log ====="
           cat qemu-boot.log
-          grep -E "Run /sbin/init as init process|Trying to run /sbin/init|Starting init:" qemu-boot.log
+          # BusyBox starts /init; require the completed system login prompt.
+          grep -Fq "bekroid-pc login:" qemu-boot.log
 
       - name: Boot-test the complete ISO through GRUB in QEMU
         run: |
@@ -86,6 +88,7 @@ jobs:
             -machine pc -m 512 \
             -cdrom buildroot/output/images/rootfs.iso9660 \
             -boot order=d \
+            -nic user,model=e1000 \
             -display none -serial file:qemu-iso-boot.log -monitor none -no-reboot
           qemu_status=$?
           set -e
@@ -93,7 +96,7 @@ jobs:
             cat qemu-iso-boot.log
             exit "$qemu_status"
           fi
-          grep -E "Run /sbin/init as init process|Trying to run /sbin/init|Starting init:" qemu-iso-boot.log
+          grep -Fq "bekroid-pc login:" qemu-iso-boot.log
           cat qemu-iso-boot.log
 
       - name: Verify the ISO image was generated
@@ -156,6 +159,7 @@ jobs:
             -kernel buildroot/output/images/Image \
             -initrd buildroot/output/images/rootfs.cpio \
             -append "console=ttyAMA0,115200" \
+            -nic user,model=virtio-net-device \
             -display none -serial file:qemu-arm64-boot.log -monitor none -no-reboot
           qemu_status=$?
           set -e
@@ -165,7 +169,7 @@ jobs:
           fi
           echo "===== ARM64 QEMU serial log ====="
           cat qemu-arm64-boot.log
-          grep -E "Run /sbin/init as init process|Trying to run /sbin/init|Starting init:" qemu-arm64-boot.log
+          grep -Fq "bekroid-pc login:" qemu-arm64-boot.log
 
       - name: Package ARM64 guest preview
         run: |
