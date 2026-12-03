@@ -48,11 +48,11 @@
 - Consumes: approved architecture spec and current PR #1 head `c41569006338198b372a240756169018df9604f3`.
 - Produces: reviewed baseline report listing safe-to-preserve code, stale documentation, required fixes and exact branch/commit to use for implementation.
 
-- [ ] **Step 1: Compare PR #1 against main** and list all 22 changed files, checking package ID, minSdk, signing, native library packaging, storage changes and VM activity registration.
+- [ ] **Step 1: Compare PR #1 against main** and list all 26 changed files, checking package ID, minSdk, signing, native library packaging, storage changes and VM activity registration.
 - [ ] **Step 2: Inspect the Android workflow log** and record the exact APK artifact name, package ID, minSdk, signature certificate and SHA-256. Record whether the stable signing step used a persistent key or temporary debug key.
-- [ ] **Step 3: Inspect the PC OS workflow logs** and separate the x86_64 result from the ARM64 result. Preserve the x86_64 path that already passed.
-- [ ] **Step 4: Run the existing Android unit/build checks** on the chosen feature branch before changing source.
-- [ ] **Step 5: Create a new isolated implementation branch** from the reviewed development head; do not merge PR #1 until its review and release gates pass.
+- [ ] **Step 3: Inspect the PC OS workflow logs** and separate the x86_64 result from the ARM64 result. A related branch commit `28110a3f349944b245372ddf0732db382dcff07a` passed both x86_64 ISO and ARM64 initramfs QEMU boot checks; do not treat this as a pass for the current PR head `e5f4528ef30041d334588f8dcb2935876bffb9e5`.
+- [ ] **Step 4: Run the existing Android build checks** on the chosen feature branch before changing source. The current repository has no Android unit or instrumentation test source files and the workflow does not run `gradle test`; record this gap rather than claiming tests ran. The VM APK assemble/signature/alignment/metadata CI passed on PR head `e5f4528ef30041d334588f8dcb2935876bffb9e5`.
+- [ ] **Step 5: Use the existing isolated implementation branch** `bekroid/unified-one-apk-implementation` only after confirming it still points at reviewed head `e5f4528ef30041d334588f8dcb2935876bffb9e5`; do not create a duplicate branch. Do not merge PR #1 until its review and release gates pass.
 
 **Acceptance:** No existing work is discarded; baseline commit, build evidence, signing status and known failures are recorded.
 
