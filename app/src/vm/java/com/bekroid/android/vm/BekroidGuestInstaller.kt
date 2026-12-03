@@ -71,8 +71,8 @@ object BekroidGuestInstaller {
         val availableBytes = StatFs(context.filesDir.absolutePath).availableBytes
         if (availableBytes < requiredBytes) {
             throw IOException(
-                "Bekroid needs \${formatBytes(requiredBytes)} free to prepare PC Mode, " +
-                    "but only \${formatBytes(availableBytes)} is available."
+                "Bekroid needs ${formatBytes(requiredBytes)} free to prepare PC Mode, " +
+                    "but only ${formatBytes(availableBytes)} is available."
             )
         }
 
