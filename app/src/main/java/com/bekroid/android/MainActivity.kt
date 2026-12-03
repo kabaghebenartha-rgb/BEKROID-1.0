@@ -940,7 +940,7 @@ class MainActivity : AppCompatActivity() {
 
         c.addView(text("This device", 13f, muted(), true))
         c.addView(text(
-            "Android: \${android.os.Build.VERSION.RELEASE} (API \${android.os.Build.VERSION.SDK_INT})",
+            "Android: ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})",
             12f, textColor()
         ))
         c.addView(text(
@@ -1005,7 +1005,7 @@ class MainActivity : AppCompatActivity() {
                             "com.bekroid.android.vm.BekVmActivity"
                         ))
                     } catch (error: Exception) {
-                        Toast.makeText(this@MainActivity, "Bek VM could not open: \${error.message}", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this@MainActivity, "Bek VM could not open: ${error.message}", Toast.LENGTH_LONG).show()
                     }
                 }
             }
