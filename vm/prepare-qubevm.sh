@@ -41,6 +41,83 @@ if "compileSdk = 35" not in text or "minSdk = 30" not in text:
 path.write_text(text)
 PY
 
+# Keep QubeVM's runtime data inside Bekroid's app-specific storage. The upstream
+# default points at the shared-storage root, which requires broad all-files access
+# on modern Android. Bekroid deliberately does not request that permission.
+python3 - "$LIB_DIR/src/main/java/com/max2idea/android/qube/main/QubeApplication.java" "$LIB_DIR/src/main/java/com/max2idea/android/qube/main/QubeSettingsManager.java" "$LIB_DIR/src/main/java/com/max2idea/android/qube/server/SharedFolderServer.java" <<'PY'
+from pathlib import Path
+import sys
+
+app_path, settings_path, server_path = map(Path, sys.argv[1:])
+
+app = app_path.read_text()
+old_app = """    private void setupFolders() {
+        Config.storagedir = Environment.getExternalStorageDirectory().toString();
+        File folder = new File(getTmpFolder());
+        if (!folder.exists() && !folder.mkdirs()) {
+            Log.e(TAG, "Could not create temp folder: " + folder.getPath());
+        }
+    }"""
+new_app = """    private void setupFolders() {
+        File appStorage = getExternalFilesDir(null);
+        if (appStorage == null) {
+            appStorage = getFilesDir();
+        }
+        Config.storagedir = appStorage.getAbsolutePath();
+        File folder = new File(getTmpFolder());
+        if (!folder.exists() && !folder.mkdirs()) {
+            Log.e(TAG, "Could not create temp folder: " + folder.getPath());
+        }
+    }"""
+if old_app not in app:
+    raise SystemExit("QubeApplication storage setup did not match the pinned upstream source")
+app_path.write_text(app.replace(old_app, new_app))
+
+settings = settings_path.read_text()
+old_settings = """    public static String getSharedDir(Context context) {
+        String lastDir = Environment.getExternalStorageDirectory().getPath();
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        return prefs.getString("sharedDir", lastDir);
+    }"""
+new_settings = """    public static String getSharedDir(Context context) {
+        String lastDir = Config.storagedir;
+        if (lastDir == null || lastDir.trim().isEmpty()) {
+            java.io.File appStorage = context.getExternalFilesDir(null);
+            lastDir = appStorage != null ? appStorage.getAbsolutePath() : context.getFilesDir().getAbsolutePath();
+        }
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        return prefs.getString("sharedDir", lastDir);
+    }"""
+if old_settings not in settings:
+    raise SystemExit("QubeSettingsManager shared-folder default did not match the pinned upstream source")
+settings_path.write_text(settings.replace(old_settings, new_settings))
+
+server = server_path.read_text()
+if "import com.max2idea.android.qube.main.QubeApplication;" not in server:
+    server = server.replace(
+        "import android.util.Log;\n",
+        "import android.util.Log;\n\nimport com.max2idea.android.qube.main.QubeApplication;\n"
+    )
+old_server = """    public static String getSharedDir() {
+        return Environment.getExternalStoragePublicDirectory(
+                Environment.DIRECTORY_DOWNLOADS).getAbsolutePath();
+    }"""
+new_server = """    public static String getSharedDir() {
+        android.content.Context context = QubeApplication.getInstance();
+        File downloads = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+        if (downloads == null) {
+            downloads = new File(context.getFilesDir(), "Downloads");
+        }
+        if (!downloads.exists() && !downloads.mkdirs()) {
+            Log.e(TAG, "Could not create app-private shared Downloads directory: " + downloads);
+        }
+        return downloads.getAbsolutePath();
+    }"""
+if old_server not in server:
+    raise SystemExit("SharedFolderServer storage path did not match the pinned upstream source")
+server_path.write_text(server.replace(old_server, new_server))
+PY
+
 # Keep QubeVM's Material 3 themes separate from Bekroid's desktop theme.
 # Without this rename, the application and library both define AppTheme,
 # which can silently substitute Bekroid's theme into QubeVM's own screens.
