@@ -163,14 +163,38 @@ jobs:
           grep -q "sdkVersion:'30'" apk-metadata.txt
           # Inspect the merged binary manifest, not just the source manifest.
           "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$APK" | tee merged-manifest.xml
-          grep -Fq 'android:process=":bekvm"' merged-manifest.xml
-          grep -Fq 'android:foregroundServiceType="specialUse"' merged-manifest.xml
-          grep -Fq 'android.permission.FOREGROUND_SERVICE_SPECIAL_USE' merged-manifest.xml
-          grep -Fq 'android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE' merged-manifest.xml
-          if grep -Fq 'android.permission.FOREGROUND_SERVICE_DATA_SYNC' merged-manifest.xml; then
-            echo "VM foreground service must not be declared as dataSync."
-            exit 1
-          fi
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+
+          android = "{http://schemas.android.com/apk/res/android}"
+          root = ET.parse("merged-manifest.xml").getroot()
+          app = root.find("application")
+          assert app is not None, "merged manifest has no application"
+          permissions = {node.get(android + "name") for node in root.findall("uses-permission")}
+          assert "android.permission.FOREGROUND_SERVICE_SPECIAL_USE" in permissions
+          assert "android.permission.FOREGROUND_SERVICE_DATA_SYNC" not in permissions
+          services = app.findall("service")
+          vm_service = next(
+              (node for node in services
+               if node.get(android + "name") == "com.max2idea.android.qube.machine.MachineService"),
+              None
+          )
+          assert vm_service is not None, "QubeVM MachineService is missing"
+          assert vm_service.get(android + "process") == ":bekvm"
+          assert vm_service.get(android + "foregroundServiceType") == "specialUse"
+          properties = vm_service.findall("property")
+          assert any(
+              node.get(android + "name") == "android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+              and node.get(android + "value")
+              for node in properties
+          ), "special-use subtype property must be declared inside MachineService"
+          activities = {
+              node.get(android + "name"): node.get(android + "process")
+              for node in app.findall("activity")
+          }
+          assert activities.get("com.bekroid.android.vm.BekVmActivity") == ":bekvm"
+          print("Merged manifest process isolation and Android 14 VM service declarations verified.")
+          PY
           unzip -l "$APK" | tee apk-contents.txt
           grep -Fq 'assets/pc-os/Image.gz' apk-contents.txt
           grep -Fq 'assets/pc-os/rootfs.ext4.gz' apk-contents.txt
