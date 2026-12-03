@@ -94,7 +94,61 @@ new = """    private void checkStoragePermission() {
         runOnUiThread"""
 if text.count(old) != 1:
     raise SystemExit("QubeActivity storage-permission method did not match the pinned source")
-path.write_text(text.replace(old, new), encoding="utf-8")
+text = text.replace(old, new)
+
+old_first_launch = """    public void onFirstLaunch() {
+        autoDetectAndSaveRefreshRate();
+        runOnUiThread(() -> {
+            Help.showHelp(this, () -> {
+                Installer.installFiles(this, true);
+                checkStoragePermission();
+            });
+            QubeSettingsManager.setFirstLaunch(this);
+        });
+    }"""
+new_first_launch = """    public void onFirstLaunch() {
+        autoDetectAndSaveRefreshRate();
+        if ("com.bekroid.android.vm".equals(getPackageName())) {
+            runOnUiThread(() -> {
+                Installer.installFiles(this, true);
+                QubeSettingsManager.setFirstLaunch(this);
+            });
+            return;
+        }
+        runOnUiThread(() -> {
+            Help.showHelp(this, () -> {
+                Installer.installFiles(this, true);
+                checkStoragePermission();
+            });
+            QubeSettingsManager.setFirstLaunch(this);
+        });
+    }"""
+if text.count(old_first_launch) != 1:
+    raise SystemExit("QubeActivity first-launch method did not match the pinned source")
+text = text.replace(old_first_launch, new_first_launch)
+
+start_marker = "    public void startVM() {"
+start_method = """    public void startBekroidGuest() {
+        if (getMachine() == null || mStart == null) {
+            ToastUtils.toastLong(this, "Bekroid PC OS profile is not ready yet.");
+            return;
+        }
+        String selectedName = getMachine().getName();
+        populateMachines(selectedName);
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            if (getMachine() != null && mMachine.getSelectedItemPosition() > 0) {
+                mStart.performClick();
+            } else {
+                ToastUtils.toastLong(this, "Bekroid could not select its PC OS profile. Open the VM manager and retry.");
+            }
+        }, 1500);
+    }
+
+    public void startVM() {"""
+if text.count(start_marker) != 1:
+    raise SystemExit("QubeActivity VM start method did not match the pinned source")
+text = text.replace(start_marker, start_method)
+path.write_text(text, encoding="utf-8")
 PY
 
 # Align upstream module SDK settings with Bekroid's API 35 build toolchain.
