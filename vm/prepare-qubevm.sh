@@ -25,6 +25,58 @@ test "$(git -C "$SOURCE_DIR" rev-parse HEAD)" = "$QUBEVm_REVISION"
 rm -rf "$LIB_DIR"
 cp -a "$SOURCE_DIR/qube-android-lib" "$LIB_DIR"
 
+# Run QubeVM in a dedicated Android process. Upstream deliberately calls
+# System.exit(0) after a VM exits to unload QEMU native libraries; isolating
+# every QubeVM screen and its service keeps that exit from terminating the
+# Bekroid desktop process.
+python3 - "$LIB_DIR/src/main/AndroidManifest.xml" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+text = path.read_text(encoding="utf-8")
+
+components = [
+    "com.max2idea.android.qube.main.QubeQGEActivity",
+    "com.max2idea.android.qube.main.QubeSettingsManager",
+    "com.max2idea.android.qube.main.AboutActivity",
+    "com.max2idea.android.qube.virtualkeys.VirtualKeysEditorActivity",
+    "com.max2idea.android.qube.machine.MachineService",
+]
+for name in components:
+    old = f'android:name="{name}"'
+    new = old + '\\n            android:process=":bekvm"'
+    if text.count(old) != 1:
+        raise SystemExit(f"Expected exactly one QubeVM component declaration: {name}")
+    text = text.replace(old, new)
+
+# Android 14+ requires a foreground-service type that matches the work.
+# A user-started VM is not a data-transfer task; declare specialUse and its
+# required subtype explanation instead of upstream's incorrect dataSync type.
+text = text.replace(
+    '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />',
+    '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />'
+)
+text = text.replace(
+    'android:foregroundServiceType="dataSync"',
+    'android:foregroundServiceType="specialUse"'
+)
+property_line = (
+    '        <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" '
+    'android:value="Runs a user-started virtual machine session." />\\n'
+)
+marker = '        android:theme="@style/AppTheme">\\n'
+if text.count(marker) != 1:
+    raise SystemExit("QubeVM application manifest theme marker changed; refusing unsafe manifest patch")
+text = text.replace(marker, marker + property_line)
+
+if "FOREGROUND_SERVICE_DATA_SYNC" in text or 'foregroundServiceType="dataSync"' in text:
+    raise SystemExit("QubeVM dataSync foreground-service declaration remains")
+if text.count('android:process=":bekvm"') != len(components):
+    raise SystemExit("Not all QubeVM components were isolated into :bekvm")
+path.write_text(text, encoding="utf-8")
+PY
+
 # Align upstream module SDK settings with Bekroid's API 35 build toolchain.
 # Keep its Android 11 minimum; use verified native libraries from the release.
 python3 - "$LIB_DIR/build.gradle" <<'PY'
