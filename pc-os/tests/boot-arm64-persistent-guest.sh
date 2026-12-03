@@ -18,9 +18,12 @@ if [[ ! -s "$ROOT_DISK" ]]; then
   exit 1
 fi
 
-if ! file "$ROOT_DISK" | grep -Eiq 'ext4 filesystem data'; then
-  echo "FAIL: ARM64 root disk is not recognized as an ext4 filesystem" >&2
-  file "$ROOT_DISK" >&2 || true
+# Buildroot exposes rootfs.ext4 as a symlink to its rootfs.ext2 image.
+# Follow the symlink and inspect the filesystem signature, not the link text.
+FILESYSTEM_TYPE="$(blkid -p -s TYPE -o value "$ROOT_DISK" 2>/dev/null || true)"
+if [[ "$FILESYSTEM_TYPE" != "ext4" ]]; then
+  echo "FAIL: ARM64 root disk must be an ext4 filesystem (detected: ${FILESYSTEM_TYPE:-unknown})" >&2
+  file -L "$ROOT_DISK" >&2 || true
   exit 1
 fi
 
