@@ -1,5 +1,7 @@
 package com.max2idea.android.qube.machine;
 
+import com.max2idea.android.qube.main.Config;
+
 import java.io.File;
 
 /**
