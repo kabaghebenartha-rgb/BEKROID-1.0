@@ -931,13 +931,14 @@ class MainActivity : AppCompatActivity() {
         val memoryInfo = android.app.ActivityManager.MemoryInfo()
         (getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(memoryInfo)
         val host64Bit = android.os.Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()
+        val hostArm64 = android.os.Build.SUPPORTED_ABIS.any { it == "arm64-v8a" }
         val hostRamGb = memoryInfo.totalMem / (1024.0 * 1024.0 * 1024.0)
         val freeRamGb = memoryInfo.availMem / (1024.0 * 1024.0 * 1024.0)
         val candidateApiSupported = android.os.Build.VERSION.SDK_INT >= 30
         val kvmDevice = File("/dev/kvm")
         val kvmAccessible = kvmDevice.exists() && kvmDevice.canRead() && kvmDevice.canWrite()
         val cpuCores = Runtime.getRuntime().availableProcessors()
-        val vmEdition = BuildConfig.HAS_VM_ENGINE && BuildConfig.HAS_BEKROID_PC_OS_GUEST && candidateApiSupported
+        val vmEdition = BuildConfig.HAS_VM_ENGINE && BuildConfig.HAS_BEKROID_PC_OS_GUEST && candidateApiSupported && hostArm64
 
         c.addView(text("This device", 13f, muted(), true))
         c.addView(text(
@@ -948,6 +949,7 @@ class MainActivity : AppCompatActivity() {
             "64-bit host ABI: " + if (host64Bit) android.os.Build.SUPPORTED_64_BIT_ABIS.first() else "not detected",
             12f, if (host64Bit) textColor() else Color.rgb(255, 190, 90)
         ))
+        c.addView(text("ARM64 VM host: " + if (hostArm64) "supported" else "not supported by this APK", 12f, if (hostArm64) textColor() else Color.rgb(255, 190, 90)))
         c.addView(text("CPU cores: $cpuCores", 12f, muted()))
         c.addView(text("RAM: " + String.format(Locale.getDefault(), "%.1f GB total • %.1f GB free now", hostRamGb, freeRamGb), 12f, muted()))
         c.addView(text(
@@ -963,7 +965,7 @@ class MainActivity : AppCompatActivity() {
         ))
         c.addView(text(
             if (vmEdition) "PC Mode prepares the included Bekroid PC OS guest in private storage and opens it inside Bekroid. Your writable guest disk is preserved between launches."
-            else "The PC OS guest asset is not present in this build, or Android 11+ is required.",
+            else "PC Mode requires the Android 11+ ARM64 VM edition and its bundled guest image.",
             11f, muted()
         ))
 
