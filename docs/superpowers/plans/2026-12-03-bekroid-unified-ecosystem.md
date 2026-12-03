@@ -83,7 +83,7 @@
 - Produces: a versioned ARM64 guest image with checksum, compatible boot method and documented resource minimums.
 
 - [ ] **Step 1: Inspect the pinned QubeVM guest-creation and boot APIs in the exact pinned source revision.** Confirmed: MachineController.createVM(String) is package-private; Machine.setArch(Config.Arch) is public; machine type, CPU, CPU count, RAM, kernel, initrd, boot arguments and graphics setters are package-private; QubeActivity.startVM() is public. The pinned ARM64 lists include machine type virt and CPU cortex-a53.
-- [ ] **Step 2: Choose the supported kernel/initrd boot path. QubeVM's Machine model has kernel, initrd and append fields, matching the current Buildroot Image + rootfs.cpio output. Use a package-local adapter only if needed to call the package-private provisioning APIs.
+- [ ] **Step 2: Choose the supported kernel/initrd boot path.** QubeVM's Machine model has kernel, initrd and append fields, matching the current Buildroot Image + rootfs.cpio output. Use a package-local adapter only if needed to call the package-private provisioning APIs.
 - [ ] **Step 3: Build a small ARM64 guest image and boot it in QEMU using the same machine type and device configuration intended for the app.**
 - [ ] **Step 4: Record image version, SHA-256, size, guest architecture and boot arguments.**
 - [ ] **Step 5: Commit the image contract and reproducible build configuration.**
