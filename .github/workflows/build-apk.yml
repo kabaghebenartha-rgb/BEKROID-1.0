@@ -74,7 +74,7 @@ jobs:
           "$TOOLS/apksigner" verify --verbose --print-certs "$APK"
           "$TOOLS/zipalign" -c -v 4 "$APK"
           "$TOOLS/aapt" dump badging "$APK" | tee apk-metadata.txt
-          grep -q "package: name='com.bekroid.android'" apk-metadata.txt
+          grep -q "package: name='com.bekroid.android.vm'" apk-metadata.txt
           grep -q "sdkVersion:'30'" apk-metadata.txt
           sha256sum "$APK"
       - name: Upload single universal APK
