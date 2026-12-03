@@ -20,7 +20,7 @@
 - MainActivity currently opens the QubeVM manager. The user must still choose guest boot media manually.
 - Current app assets include QEMU version and QubeVM license/version notices, but no Bekroid PC OS ARM64 guest image. Therefore the approved one-tap built-in PC Mode is not yet implemented.
 - QubeVM source is pinned to `7723b0feaab3b24a62b0c2da6959ce02adbd8f86`; its matching release APK SHA-256 is checked by `vm/prepare-qubevm.sh`.
-- The VM integration removes the library's broad all-files permission and redirects storage to app-specific storage. Verify the exact merged manifest and service behaviour before release.
+- The VM integration removes the library's broad all-files permission and redirects storage to app-specific storage. The pinned QubeVM library manifest declares `MachineService` as `foregroundServiceType=dataSync` and declares `FOREGROUND_SERVICE_DATA_SYNC`, but the service actually runs a long-lived guest VM. Android's official API 34+ guidance describes `dataSync` for data-transfer work; this is a service-type mismatch to resolve. Evaluate `specialUse` with its type-specific permission and required `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` explanation, and document the Google Play declaration/review implications before release.
 - No dedicated Android unit-test or instrumentation-test source files were found in the current tree. The Android CI workflow provides a build/package verification, not a behavioural test suite.
 
 ## Android CI evidence
