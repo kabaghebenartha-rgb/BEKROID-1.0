@@ -215,7 +215,12 @@ jobs:
           )
           assert vm_service is not None, "QubeVM MachineService is missing"
           assert vm_service.get(android + "process") == ":bekvm"
-          assert vm_service.get(android + "foregroundServiceType") == "specialUse"
+          # apkanalyzer prints Android enum/bitmask attributes as hexadecimal.
+          # FOREGROUND_SERVICE_TYPE_SPECIAL_USE is 0x40000000.
+          service_type = vm_service.get(android + "foregroundServiceType")
+          assert service_type in ("specialUse", "0x40000000"), (
+              f"MachineService must use specialUse foreground service type; got {service_type!r}"
+          )
           properties = vm_service.findall("property")
           assert any(
               node.get(android + "name") == "android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
