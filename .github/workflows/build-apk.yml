@@ -73,8 +73,8 @@ jobs:
           SOURCE_COMMIT: 28110a3f349944b245372ddf0732db382dcff07a
         run: |
           set -euo pipefail
-          gzip -n -9 -c prepared/images/Image > guest-payload/Image.gz
-          gzip -n -9 -c prepared/images/rootfs.ext4 > guest-payload/rootfs.ext4.gz
+          gzip -n -9 -c prepared/images/Image > guest-payload/Image.gzip
+          gzip -n -9 -c prepared/images/rootfs.ext4 > guest-payload/rootfs.ext4.gzip
           python3 - <<'PY'
           import hashlib
           import json
@@ -84,7 +84,7 @@ jobs:
           images = Path("prepared/images")
           payload = Path("guest-payload")
           records = {}
-          for source_name, asset_name in (("Image", "Image.gz"), ("rootfs.ext4", "rootfs.ext4.gz")):
+          for source_name, asset_name in (("Image", "Image.gzip"), ("rootfs.ext4", "rootfs.ext4.gzip")):
               source = images / source_name
               compressed = payload / asset_name
               records[source_name] = {
@@ -113,8 +113,8 @@ jobs:
           from pathlib import Path
           manifest = json.loads(Path("guest-payload/manifest.json").read_text())
           assert manifest["architecture"] == "aarch64"
-          assert manifest["kernel"]["asset"] == "Image.gz"
-          assert manifest["root_disk"]["asset"] == "rootfs.ext4.gz"
+          assert manifest["kernel"]["asset"] == "Image.gzip"
+          assert manifest["root_disk"]["asset"] == "rootfs.ext4.gzip"
           assert manifest["root_disk_format"] == "ext4"
           assert len(manifest["kernel"]["sha256"]) == 64
           assert len(manifest["root_disk"]["sha256"]) == 64
@@ -235,8 +235,8 @@ jobs:
           print("Merged manifest process isolation and Android 14 VM service declarations verified.")
           PY
           unzip -l "$APK" | tee apk-contents.txt
-          grep -Fq 'assets/pc-os/Image.gz' apk-contents.txt
-          grep -Fq 'assets/pc-os/rootfs.ext4.gz' apk-contents.txt
+          grep -Fq 'assets/pc-os/Image.gzip' apk-contents.txt
+          grep -Fq 'assets/pc-os/rootfs.ext4.gzip' apk-contents.txt
           grep -Fq 'assets/pc-os/manifest.json' apk-contents.txt
           sha256sum "$APK"
       - name: Upload single universal APK
