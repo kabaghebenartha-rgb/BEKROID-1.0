@@ -50,8 +50,8 @@ object BekroidGuestInstaller {
         val diskInfo = manifest.optJSONObject("root_disk")
             ?: throw IOException("Bekroid PC OS root-disk information is missing.")
 
-        val kernelAsset = checkedAssetName(kernelInfo.optString("asset"), "Image.gz")
-        val diskAsset = checkedAssetName(diskInfo.optString("asset"), "rootfs.ext4.gz")
+        val kernelAsset = checkedAssetName(kernelInfo.optString("asset"), "Image.gzip")
+        val diskAsset = checkedAssetName(diskInfo.optString("asset"), "rootfs.ext4.gzip")
         val kernelSize = checkedSize(kernelInfo.optLong("size_bytes", -1L), "kernel")
         val diskSize = checkedSize(diskInfo.optLong("size_bytes", -1L), "root disk")
         val kernelHash = checkedHash(kernelInfo.optString("sha256"), "kernel")
