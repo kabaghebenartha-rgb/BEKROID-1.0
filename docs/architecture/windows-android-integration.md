@@ -2,7 +2,7 @@
 
 Status: architecture baseline and implementation plan  
 Target: one Bekroid Android application containing Android Mode and PC Mode  
-Android host baseline: Android 11+ (API 30+), ARM64  
+Android host baseline: Android 10+ (API 29+), ARM64  
 PC guest baseline: ARM64 Linux Bekroid PC OS
 
 ## Product rule
