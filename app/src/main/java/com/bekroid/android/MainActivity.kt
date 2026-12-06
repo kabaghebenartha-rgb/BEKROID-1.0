@@ -1016,9 +1016,28 @@ class MainActivity : AppCompatActivity() {
             }
         }
         c.addView(motionSwitch)
+        c.addView(text("Android integration", 14f, muted(), true))
+        c.addView(text(
+            "Android controls device permissions, notifications, display, network and background limits. Bekroid opens the official Android settings screens instead of trying to bypass them.",
+            11f, muted()
+        ))
         c.addView(text("Network: " + networkName(), 14f, textColor()))
         addAction(c, "Open Wi-Fi settings") { startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) }
         addAction(c, "Open Android network settings") { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }
+        addAction(c, "App permissions and storage access") {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:$packageName"))
+            startActivity(intent)
+        }
+        addAction(c, "Notification permissions and channels") {
+            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            }
+            startActivity(intent)
+        }
+        addAction(c, "Display and accessibility settings") {
+            startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS))
+        }
         addAction(c, "Device information") {
             val info = "Android " + android.os.Build.VERSION.RELEASE + "\n" +
                 android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
@@ -1026,7 +1045,7 @@ class MainActivity : AppCompatActivity() {
         }
         addAction(c, "Storage information") { showStorageWindow() }
         addAction(c, "About Bekroid") {
-            Toast.makeText(this, "Bekroid is a desktop-style Android workspace, not a replacement OS.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Bekroid is a desktop-style Android workspace with an integrated Linux PC mode; it does not replace Android.", Toast.LENGTH_LONG).show()
         }
     }
 
