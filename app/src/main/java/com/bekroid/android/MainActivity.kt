@@ -26,6 +26,7 @@ import android.webkit.WebViewClient
 import android.webkit.DownloadListener
 import android.app.DownloadManager
 import android.webkit.URLUtil
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.documentfile.provider.DocumentFile
 import androidx.appcompat.app.AppCompatActivity
@@ -102,6 +103,28 @@ class MainActivity : AppCompatActivity() {
         dark = prefs.getBoolean("dark", true)
         reduceMotion = prefs.getBoolean("reduce_motion", false)
         buildDesktop()
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val panel = startPanel
+                if (panel != null) {
+                    toggleStart()
+                    return
+                }
+                val topWindow = if (::windowLayer.isInitialized) {
+                    (windowLayer.childCount - 1 downTo 0)
+                        .map { windowLayer.getChildAt(it) }
+                        .firstOrNull { openWindows.containsKey(it) }
+                } else null
+                if (topWindow != null) {
+                    val entry = openWindows[topWindow]
+                    minimizeWindow(topWindow, entry?.title ?: "Application")
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                    isEnabled = true
+                }
+            }
+        })
         applyImmersiveMode()
     }
 
@@ -130,7 +153,28 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         clockHandler.removeCallbacks(clockUpdater)
+        persistWindowGeometry()
         super.onPause()
+    }
+
+    private fun windowPreferenceKey(title: String): String =
+        title.lowercase(Locale.ROOT).replace(Regex("[^a-z0-9]+"), "_").trim('_')
+
+    private fun persistWindowGeometry() {
+        if (!::windowLayer.isInitialized) return
+        val editor = prefs.edit()
+        openWindows.values.forEach { entry ->
+            val key = windowPreferenceKey(entry.title)
+            val win = entry.view
+            val params = win.layoutParams as? FrameLayout.LayoutParams
+            if (params != null) {
+                editor.putInt("window_${key}_width", params.width)
+                editor.putInt("window_${key}_height", params.height)
+                editor.putFloat("window_${key}_x", win.x)
+                editor.putFloat("window_${key}_y", win.y)
+            }
+        }
+        editor.apply()
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -647,8 +691,66 @@ class MainActivity : AppCompatActivity() {
         } else {
             win.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
         }
-        val lp = FrameLayout.LayoutParams(windowWidth, windowHeight, Gravity.CENTER).apply { topMargin = dp(10) }
+
+        // Touch-friendly resize grip, similar to desktop window managers.
+        // The handle is separate from app content so it does not steal normal gestures.
+        val resizeGrip = TextView(this).apply {
+            text = "◢"
+            textSize = 17f
+            gravity = Gravity.CENTER
+            setTextColor(if (dark) Color.rgb(180, 205, 240) else Color.rgb(65, 90, 125))
+            contentDescription = "Resize $title window"
+            isFocusable = true
+            isClickable = true
+            setOnTouchListener { _, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        win.tag = floatArrayOf(event.rawX, event.rawY, win.width.toFloat(), win.height.toFloat())
+                        true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val start = win.tag as? FloatArray ?: return@setOnTouchListener true
+                        val maxWidth = max(dp(240), root.width - win.left - dp(8))
+                        val maxHeight = max(dp(180), root.height - win.top - dp(70))
+                        val width = (start[2] + event.rawX - start[0]).toInt()
+                            .coerceIn(dp(240), maxWidth)
+                        val height = (start[3] + event.rawY - start[1]).toInt()
+                            .coerceIn(dp(180), maxHeight)
+                        win.layoutParams = (win.layoutParams as FrameLayout.LayoutParams).apply {
+                            this.width = width
+                            this.height = height
+                        }
+                        true
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        win.tag = null
+                        persistWindowGeometry()
+                        true
+                    }
+                    else -> true
+                }
+            }
+        }
+        win.addView(resizeGrip, LinearLayout.LayoutParams(dp(30), dp(24)).apply {
+            gravity = Gravity.END
+            rightMargin = dp(6)
+        })
+
+        // Restore a window's last size and position after Activity/process recreation.
+        // Coordinates are clamped again so rotation or a different screen size cannot strand it.
+        val stateKey = windowPreferenceKey(title)
+        val restoredWidth = prefs.getInt("window_${stateKey}_width", windowWidth)
+            .coerceIn(dp(240), max(dp(240), (metrics.widthPixels * 0.96f).toInt()))
+        val restoredHeight = prefs.getInt("window_${stateKey}_height", windowHeight)
+            .coerceIn(dp(180), max(dp(180), (metrics.heightPixels * 0.88f).toInt()))
+        val lp = FrameLayout.LayoutParams(restoredWidth, restoredHeight, Gravity.CENTER).apply { topMargin = dp(10) }
         windowLayer.addView(win, lp)
+        win.post {
+            val maxX = max(0f, root.width - win.width.toFloat())
+            val maxY = max(dp(24).toFloat(), root.height - win.height - dp(70).toFloat())
+            win.x = prefs.getFloat("window_${stateKey}_x", win.x).coerceIn(0f, maxX)
+            win.y = prefs.getFloat("window_${stateKey}_y", win.y).coerceIn(dp(24).toFloat(), maxY)
+        }
         win.bringToFront()
         val taskButton = TextView(this).apply {
             text = appGlyph(title)
