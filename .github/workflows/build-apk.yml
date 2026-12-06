@@ -1,4 +1,4 @@
-name: Build Bekroid Android 11+ Universal APK
+name: Build Bekroid Android 10+ Universal APK
 
 on:
   push:
@@ -130,7 +130,7 @@ jobs:
 
   build-universal:
     needs: build-arm64-guest
-    name: Build single Android 11+ universal APK
+    name: Build single Android 10+ universal APK
     runs-on: ubuntu-24.04
     steps:
       - name: Check out Bekroid
@@ -194,7 +194,7 @@ jobs:
           "$TOOLS/zipalign" -c -v 4 "$APK"
           "$TOOLS/aapt" dump badging "$APK" | tee apk-metadata.txt
           grep -q "package: name='com.bekroid.android.vm'" apk-metadata.txt
-          grep -q "sdkVersion:'30'" apk-metadata.txt
+          grep -q "sdkVersion:'29'" apk-metadata.txt
           # Inspect the merged binary manifest, not just the source manifest.
           "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$APK" | tee merged-manifest.xml
           python3 - <<'PY'
