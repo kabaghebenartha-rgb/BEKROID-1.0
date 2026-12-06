@@ -562,10 +562,11 @@ class MainActivity : AppCompatActivity() {
     private fun makeWindow(title: String, width: Int = 340, height: Int = 440, scrollContent: Boolean = true): LinearLayout {
         // Scale app windows up on tablets while keeping a safe margin on phones.
         val metrics = resources.displayMetrics
-        val windowWidth = max(dp(width), (metrics.widthPixels * 0.62f).toInt())
-            .coerceAtMost((metrics.widthPixels * 0.90f).toInt())
-        val windowHeight = max(dp(height), (metrics.heightPixels * 0.62f).toInt())
-            .coerceAtMost((metrics.heightPixels * 0.82f).toInt())
+        val windowSize = WindowGeometry.initialSize(
+            metrics.widthPixels, metrics.heightPixels, dp(width), dp(height)
+        )
+        val windowWidth = windowSize.width
+        val windowHeight = windowSize.height
         val win = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = shape(if (dark) Color.rgb(18, 32, 54) else Color.rgb(249, 252, 255), 18)
@@ -623,10 +624,14 @@ class MainActivity : AppCompatActivity() {
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val p = win.tag as? FloatArray ?: return@setOnTouchListener true
-                    win.x = (p[2] + event.rawX - p[0]).coerceIn(0f, max(0f, root.width.toFloat() - win.width))
-                    win.y = (p[3] + event.rawY - p[1]).coerceIn(
-                        dp(24).toFloat(), max(dp(24).toFloat(), root.height.toFloat() - win.height - dp(70))
+                    val position = WindowGeometry.clampPosition(
+                        p[2] + event.rawX - p[0],
+                        p[3] + event.rawY - p[1],
+                        win.width, win.height, root.width, root.height,
+                        dp(24), dp(70)
                     )
+                    win.x = position.x
+                    win.y = position.y
                     true
                 }
                 else -> true
